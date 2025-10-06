@@ -112,6 +112,7 @@ export interface Comment {
 export interface LoginRequest {
   username: string;
   password?: string;
+  verificationMethod?: string;
 }
 
 export interface RegisterRequest {
@@ -119,6 +120,8 @@ export interface RegisterRequest {
   email: string;
   password: string;
   role: string;
+  phoneNumber?: string;
+  verificationMethod?: string;
 }
 
 export interface BlogCreateRequest {

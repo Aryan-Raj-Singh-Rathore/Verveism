@@ -21,12 +21,14 @@ namespace CityBlogs.Controllers
         private readonly BlogContext _context;
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
+        private readonly ISmsService _smsService;
 
-        public AuthController(BlogContext context, IConfiguration configuration, IEmailService emailService)
+        public AuthController(BlogContext context, IConfiguration configuration, IEmailService emailService, ISmsService smsService)
         {
             _context = context;
             _configuration = configuration;
             _emailService = emailService;
+            _smsService = smsService;
         }
 
         [HttpPost("register")]
@@ -51,6 +53,7 @@ namespace CityBlogs.Controllers
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(userRegisterDto.Password),
                     Role = userRegisterDto.Role,
                     AuthProvider = "local",
+                    PhoneNumber = userRegisterDto.PhoneNumber,
                     Otp = otp,
                     OtpExpiry = DateTime.UtcNow.AddMinutes(10)
                 };
@@ -58,9 +61,17 @@ namespace CityBlogs.Controllers
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 
-                await _emailService.SendEmailAsync(user.Email, "Verify your email", $"Your OTP is {otp}");
-
-                return Ok(new { message = "Registration successful. Please check your email for OTP to verify your account." });
+                // Send OTP via chosen method
+                if (userRegisterDto.VerificationMethod == "sms" && !string.IsNullOrEmpty(userRegisterDto.PhoneNumber))
+                {
+                    await _smsService.SendSmsAsync(userRegisterDto.PhoneNumber, $"Your CityBlogs verification OTP is: {otp}. Valid for 10 minutes.");
+                    return Ok(new { message = "Registration successful. Please check your phone for OTP.", verificationMethod = "sms", contact = userRegisterDto.PhoneNumber });
+                }
+                else
+                {
+                    await _emailService.SendEmailAsync(user.Email, "Verify your email", $"Your OTP is {otp}");
+                    return Ok(new { message = "Registration successful. Please check your email for OTP.", verificationMethod = "email", contact = user.Email });
+                }
             }
             catch (Exception ex)
             {
@@ -92,9 +103,17 @@ namespace CityBlogs.Controllers
             user.OtpExpiry = DateTime.UtcNow.AddMinutes(10);
             await _context.SaveChangesAsync();
 
-            await _emailService.SendEmailAsync(user.Email, "Your Login OTP", $"Your OTP is {otp}");
-
-            return Ok(new { message = "OTP sent to your email. Please verify to login.", email = user.Email });
+            // Send OTP via chosen method
+            if (userLoginDto.VerificationMethod == "sms" && !string.IsNullOrEmpty(user.PhoneNumber))
+            {
+                await _smsService.SendSmsAsync(user.PhoneNumber, $"Your CityBlogs login OTP is: {otp}. Valid for 10 minutes.");
+                return Ok(new { message = "OTP sent to your phone. Please verify to login.", verificationMethod = "sms", contact = user.PhoneNumber });
+            }
+            else
+            {
+                await _emailService.SendEmailAsync(user.Email, "Your Login OTP", $"Your OTP is {otp}");
+                return Ok(new { message = "OTP sent to your email. Please verify to login.", verificationMethod = "email", contact = user.Email });
+            }
         }
 
         [HttpPost("google")]

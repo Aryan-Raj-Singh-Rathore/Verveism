@@ -177,3 +177,5 @@ C:\Users\window 10\Desktop\CityBlogs\CityBlogs\bin\Debug\net9.0\BouncyCastle.Cry
 C:\Users\window 10\Desktop\CityBlogs\CityBlogs\bin\Debug\net9.0\MailKit.dll
 C:\Users\window 10\Desktop\CityBlogs\CityBlogs\bin\Debug\net9.0\MimeKit.dll
 C:\Users\window 10\Desktop\CityBlogs\CityBlogs\bin\Debug\net9.0\Otp.NET.dll
+C:\Users\window 10\Desktop\CityBlogs\CityBlogs\bin\Debug\net9.0\Twilio.dll
+C:\Users\window 10\Desktop\CityBlogs\CityBlogs\obj\Debug\net9.0\CityBlogs.sourcelink.json

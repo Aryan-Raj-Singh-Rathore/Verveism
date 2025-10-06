@@ -64,6 +64,7 @@ builder.Services.AddDbContext<BlogContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddSingleton<IEmailService, MockEmailService>();
+builder.Services.AddSingleton<ISmsService, TwilioSmsService>();
 
 // Add JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"];

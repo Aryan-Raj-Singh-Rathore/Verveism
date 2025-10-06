@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, UserPlus, User, Key, Sparkles, Mail } from 'lucide-react';
+import { Eye, EyeOff, UserPlus, User, Key, Sparkles, Mail, Phone } from 'lucide-react';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { useAuth } from '../contexts/AuthContext';
 import { authAPI } from '../services/api';
@@ -14,6 +14,8 @@ const Register: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
+    phoneNumber: '',
+    verificationMethod: 'email', // 'email' or 'sms'
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -54,14 +56,24 @@ const Register: React.FC = () => {
     setIsLoading(true);
 
     try {
+      // Validate phone number if SMS verification is selected
+      if (formData.verificationMethod === 'sms' && !formData.phoneNumber) {
+        toast.error('Phone number is required for SMS verification');
+        setIsLoading(false);
+        return;
+      }
+
       await authAPI.register({
         username: formData.username,
         email: formData.email,
         password: formData.password,
         role: 'User',
+        phoneNumber: formData.phoneNumber || undefined,
+        verificationMethod: formData.verificationMethod,
       });
       
-      toast.success('Registration successful! Please check your email for OTP.');
+      const method = formData.verificationMethod === 'sms' ? 'phone' : 'email';
+      toast.success(`Registration successful! Please check your ${method} for OTP.`);
       setShowOtp(true);
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Registration failed');
@@ -306,6 +318,70 @@ const Register: React.FC = () => {
                   </button>
                 </motion.div>
               </motion.div>
+
+              {/* Verification Method Selection */}
+              <motion.div variants={itemVariants}>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Verification Method</label>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, verificationMethod: 'email' })}
+                    className={`flex-1 py-3 px-4 rounded-xl border-2 transition-all duration-300 ${
+                      formData.verificationMethod === 'email'
+                        ? 'border-purple-500 bg-purple-50 text-purple-700'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <Mail className="h-5 w-5 mx-auto mb-1" />
+                    <span className="text-sm font-medium">Email</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, verificationMethod: 'sms' })}
+                    className={`flex-1 py-3 px-4 rounded-xl border-2 transition-all duration-300 ${
+                      formData.verificationMethod === 'sms'
+                        ? 'border-purple-500 bg-purple-50 text-purple-700'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <Phone className="h-5 w-5 mx-auto mb-1" />
+                    <span className="text-sm font-medium">SMS</span>
+                  </button>
+                </div>
+              </motion.div>
+
+              {/* Phone Number Field - Only show if SMS is selected */}
+              {formData.verificationMethod === 'sms' && (
+                <motion.div
+                  variants={itemVariants}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                  <motion.div 
+                    className="relative"
+                    animate={{
+                      scale: focusedField === 'phoneNumber' ? 1.02 : 1,
+                    }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                  >
+                    <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+                    <input
+                      type="tel"
+                      name="phoneNumber"
+                      value={formData.phoneNumber}
+                      onChange={handleChange}
+                      onFocus={() => setFocusedField('phoneNumber')}
+                      onBlur={() => setFocusedField(null)}
+                      required={formData.verificationMethod === 'sms'}
+                      className="pl-12 block w-full px-4 py-3.5 border-2 border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 bg-white/70 hover:bg-white"
+                      placeholder="+1 (555) 123-4567"
+                    />
+                  </motion.div>
+                  <p className="mt-1 text-xs text-gray-500">Format: +[country code][number]</p>
+                </motion.div>
+              )}
 
               {/* Submit Button */}
               <motion.button

@@ -87,6 +87,10 @@
             "Swashbuckle.AspNetCore": {
               "target": "Package",
               "version": "[9.0.4, )"
+            },
+            "Twilio": {
+              "target": "Package",
+              "version": "[7.13.3, )"
             }
           },
           "imports": [
