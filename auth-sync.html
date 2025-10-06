@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Auth Sync Bridge</title>
+</head>
+<body>
+    <script>
+        // This page acts as a bridge for cross-origin auth sync
+        // It should be hosted on a common domain (e.g., localhost:8080)
+        
+        window.addEventListener('message', function(event) {
+            // Accept messages from localhost on any port
+            if (event.origin.includes('localhost') || event.origin.includes('127.0.0.1')) {
+                const { type, token, user } = event.data;
+                
+                if (type === 'AUTH_LOGIN') {
+                    localStorage.setItem('shared_token', token);
+                    localStorage.setItem('shared_user', user);
+                    
+                    // Broadcast to all listening windows
+                    window.parent.postMessage({
+                        type: 'AUTH_SYNCED',
+                        token: token,
+                        user: user
+                    }, '*');
+                } else if (type === 'AUTH_LOGOUT') {
+                    localStorage.removeItem('shared_token');
+                    localStorage.removeItem('shared_user');
+                    
+                    // Broadcast logout to all listening windows
+                    window.parent.postMessage({
+                        type: 'AUTH_SYNCED',
+                        token: null,
+                        user: null
+                    }, '*');
+                } else if (type === 'AUTH_CHECK') {
+                    // Return current auth state
+                    const token = localStorage.getItem('shared_token');
+                    const user = localStorage.getItem('shared_user');
+                    
+                    event.source.postMessage({
+                        type: 'AUTH_STATE',
+                        token: token,
+                        user: user
+                    }, event.origin);
+                }
+            }
+        });
+        
+        // Notify parent that bridge is ready
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'AUTH_BRIDGE_READY' }, '*');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JWT Token Test</title>
+</head>
+<body>
+    <h1>JWT Token Test</h1>
+    <div id="result"></div>
+    
+    <script>
+        // Get token from localStorage (assuming you're logged in)
+        const token = localStorage.getItem('token');
+        
+        if (!token) {
+            document.getElementById('result').innerHTML = '<p style="color: red;">No token found in localStorage. Please login first.</p>';
+        } else {
+            // Decode and display token payload
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                document.getElementById('result').innerHTML = `
+                    <h3>Token Found:</h3>
+                    <pre>${JSON.stringify(payload, null, 2)}</pre>
+                    
+                    <h3>Testing API calls:</h3>
+                    <button onclick="testWhoAmI()">Test /whoami</button>
+                    <button onclick="testAdminEndpoint()">Test /test-admin</button>
+                    <button onclick="testCreateBlog()">Test Create Blog</button>
+                    
+                    <div id="apiResults"></div>
+                `;
+            } catch (e) {
+                document.getElementById('result').innerHTML = '<p style="color: red;">Invalid token format</p>';
+            }
+        }
+        
+        async function testWhoAmI() {
+            try {
+                const response = await fetch('http://localhost:5091/api/auth/whoami', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>WhoAmI Result (${response.status}):</h4>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>WhoAmI Error:</h4>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+        
+        async function testAdminEndpoint() {
+            try {
+                const response = await fetch('http://localhost:5091/api/auth/test-admin', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>Test Admin Result (${response.status}):</h4>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>Test Admin Error:</h4>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+        
+        async function testCreateBlog() {
+            try {
+                const blogData = {
+                    title: "Test Blog",
+                    summary: "Test Summary",
+                    content: "Test Content",
+                    cityId: 1
+                };
+                
+                const response = await fetch('http://localhost:5091/api/blogs', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(blogData)
+                });
+                
+                const data = await response.text();
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>Create Blog Result (${response.status}):</h4>
+                    <pre>${data}</pre>
+                `;
+            } catch (error) {
+                document.getElementById('apiResults').innerHTML += `
+                    <h4>Create Blog Error:</h4>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
