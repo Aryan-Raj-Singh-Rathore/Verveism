@@ -3,12 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink, Calendar, User, Heart, MessageSquare, Eye } from 'lucide-react';
 import { BlogSummary } from '../services/api';
 import { formatDistanceToNow } from 'date-fns';
-import ShareButton from './ShareButton';
+import { useNavigate } from 'react-router-dom';
+import { getImageUrl } from '../utils/imageUtils';
 
 interface BlogPreviewModalProps {
   blog: BlogSummary | null;
   isOpen: boolean;
   onClose: () => void;
+  navigate: (path: string) => void;
 }
 
 const BlogPreviewModal: React.FC<BlogPreviewModalProps> = ({ blog, isOpen, onClose }) => {
@@ -55,7 +57,11 @@ const BlogPreviewModal: React.FC<BlogPreviewModalProps> = ({ blog, isOpen, onClo
                 {/* Hero Image */}
                 <div className="relative h-64 md:h-80 overflow-hidden">
                   <img
-                    src={blog.coverImageUrl}
+                    src={getImageUrl(blog.coverImageUrl)}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = 'https://via.placeholder.com/800x400?text=Image+Not+Available';
+                    }}
                     alt={blog.title}
                     className="w-full h-full object-cover"
                   />
@@ -135,12 +141,6 @@ const BlogPreviewModal: React.FC<BlogPreviewModalProps> = ({ blog, isOpen, onClo
                       <ExternalLink className="h-5 w-5" />
                       View Full Details
                     </motion.button>
-                    <ShareButton
-                      url={`http://localhost:3001/blog/${blog.id}`}
-                      title={blog.title}
-                      description={blog.summary}
-                      className="flex-1"
-                    />
                     <motion.button
                       onClick={onClose}
                       className="flex-1 bg-gray-100 text-gray-700 px-6 py-4 rounded-xl font-semibold hover:bg-gray-200 transition-all"

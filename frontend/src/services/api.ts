@@ -157,10 +157,56 @@ export interface CommentCreateRequest {
   blogId: number;
 }
 
+export interface PlaceFeedbackSubmitDto {
+  city: string;
+  placeName: string;
+  category: string;
+  subCategory: string;
+  description: string;
+  location: string;
+  images: string[];
+  submittedBy: string;
+}
+
+export interface PlaceFeedbackDto {
+  id: number;
+  city: string;
+  placeName: string;
+  category: string;
+  subCategory: string;
+  description: string;
+  location: string;
+  images: string[];
+  submittedBy: string;
+  submittedDate: string;
+  isApproved: boolean;
+  approvedBy: string;
+  approvedDate?: string;
+  adminNotes: string;
+}
+
+export interface UserSuggestionDto {
+  id: number;
+  city: string;
+  placeName: string;
+  category: string;
+  subCategory: string;
+  description: string;
+  location: string;
+  images: string[];
+  submittedBy: string;
+  submittedDate: string;
+}
+
 // Wishlist API
 export const wishlistAPI = {
   getUserWishlist: async (): Promise<number[]> => {
     const response = await api.get('/wishlists/user');
+    return response.data;
+  },
+
+  getUserWishlistBlogs: async () => {
+    const response = await api.get('/wishlists/blogs');
     return response.data;
   },
 
@@ -205,12 +251,22 @@ export const authAPI = {
     const response = await api.post('/auth/login-with-otp', data);
     return response.data;
   },
+
+  getProfile: async () => {
+    const response = await api.get('/auth/profile');
+    return response.data;
+  },
 };
 
 // Cities API
 export const citiesAPI = {
   getAll: async (): Promise<City[]> => {
     const response = await api.get('/cities');
+    return response.data;
+  },
+
+  searchByName: async (name: string): Promise<City> => {
+    const response = await api.get(`/cities/search/${encodeURIComponent(name)}`);
     return response.data;
   },
   
@@ -281,6 +337,11 @@ export const likesAPI = {
     const response = await api.get(`/likes/check/${blogId}`);
     return response.data;
   },
+
+  getUserLikedBlogs: async () => {
+    const response = await api.get('/likes/user/blogs');
+    return response.data;
+  },
 };
 
 // Files API
@@ -294,6 +355,39 @@ export const filesAPI = {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return response.data;
+  },
+};
+
+// PlaceFeedback API
+export const placeFeedbackAPI = {
+  submitFeedback: async (data: PlaceFeedbackSubmitDto) => {
+    const response = await api.post('/PlaceFeedback/Submit', data);
+    return response.data;
+  },
+
+  getPendingFeedback: async (): Promise<PlaceFeedbackDto[]> => {
+    const response = await api.get('/PlaceFeedback/Pending');
+    return response.data;
+  },
+
+  getApprovedFeedback: async (): Promise<UserSuggestionDto[]> => {
+    const response = await api.get('/PlaceFeedback/Approved');
+    return response.data;
+  },
+
+  getApprovedFeedbackByCity: async (cityName: string): Promise<UserSuggestionDto[]> => {
+    const response = await api.get(`/PlaceFeedback/ByCity/${encodeURIComponent(cityName)}`);
+    return response.data;
+  },
+
+  approveFeedback: async (id: number, data: { isApproved: boolean; adminNotes: string }) => {
+    const response = await api.put(`/PlaceFeedback/Approve/${id}`, data);
+    return response.data;
+  },
+
+  getFeedbackStats: async () => {
+    const response = await api.get('/PlaceFeedback/Stats');
     return response.data;
   },
 };

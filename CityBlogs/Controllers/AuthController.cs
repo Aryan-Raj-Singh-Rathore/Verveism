@@ -34,12 +34,27 @@ namespace CityBlogs.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register(UserRegisterDto userRegisterDto)
         {
+            Console.WriteLine($"🔍 [REGISTER] Received registration request:");
+            Console.WriteLine($"   Username: {userRegisterDto.Username}");
+            Console.WriteLine($"   Email: {userRegisterDto.Email}");
+            Console.WriteLine($"   PhoneNumber: '{userRegisterDto.PhoneNumber}'");
+            Console.WriteLine($"   VerificationMethod: '{userRegisterDto.VerificationMethod}'");
+            Console.WriteLine($"   PhoneNumber IsNullOrEmpty: {string.IsNullOrEmpty(userRegisterDto.PhoneNumber)}");
+            
             try
             {
-                var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == userRegisterDto.Username || u.Email == userRegisterDto.Email);
-                if (existingUser != null)
+                // Check if username already exists
+                var existingUsername = await _context.Users.FirstOrDefaultAsync(u => u.Username == userRegisterDto.Username);
+                if (existingUsername != null)
                 {
-                    return BadRequest("A user with this username or email already exists.");
+                    return BadRequest(new { message = "This username is already taken. Please choose a different username." });
+                }
+
+                // Check if email already exists
+                var existingEmail = await _context.Users.FirstOrDefaultAsync(u => u.Email == userRegisterDto.Email);
+                if (existingEmail != null)
+                {
+                    return BadRequest(new { message = "This email is already registered. Please use a different email or try logging in." });
                 }
 
                 // Generate a random 6-digit OTP
@@ -64,11 +79,14 @@ namespace CityBlogs.Controllers
                 // Send OTP via chosen method
                 if (userRegisterDto.VerificationMethod == "sms" && !string.IsNullOrEmpty(userRegisterDto.PhoneNumber))
                 {
+                    Console.WriteLine($"[REGISTRATION SMS] Sending OTP to phone: {userRegisterDto.PhoneNumber}");
                     await _smsService.SendSmsAsync(userRegisterDto.PhoneNumber, $"Your CityBlogs verification OTP is: {otp}. Valid for 10 minutes.");
                     return Ok(new { message = "Registration successful. Please check your phone for OTP.", verificationMethod = "sms", contact = userRegisterDto.PhoneNumber });
                 }
                 else
                 {
+                    Console.WriteLine($"[REGISTRATION EMAIL] Sending OTP to email: {user.Email}");
+                    Console.WriteLine($"[DEBUG] VerificationMethod: {userRegisterDto.VerificationMethod}, PhoneNumber: '{userRegisterDto.PhoneNumber}'");
                     await _emailService.SendEmailAsync(user.Email, "Verify your email", $"Your OTP is {otp}");
                     return Ok(new { message = "Registration successful. Please check your email for OTP.", verificationMethod = "email", contact = user.Email });
                 }
@@ -77,23 +95,37 @@ namespace CityBlogs.Controllers
             {
                 Console.WriteLine($"[REGISTER ERROR]: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
-                return StatusCode(500, "An unexpected error occurred during registration.");
+                return StatusCode(500, new { message = "An unexpected error occurred during registration. Please try again later." });
             }
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login(UserLoginDto userLoginDto)
         {
+            Console.WriteLine($"🔍 [LOGIN] Received login request:");
+            Console.WriteLine($"   Username: {userLoginDto.Username}");
+            Console.WriteLine($"   VerificationMethod: '{userLoginDto.VerificationMethod}'");
+            
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == userLoginDto.Username);
-
-            if (user == null || user.PasswordHash == null || !BCrypt.Net.BCrypt.Verify(userLoginDto.Password, user.PasswordHash))
+            
+            if (user != null)
             {
-                return Unauthorized("Invalid username or password.");
+                Console.WriteLine($"🔍 [LOGIN] User found - PhoneNumber: '{user.PhoneNumber}' (IsEmpty: {string.IsNullOrEmpty(user.PhoneNumber)})");
+            }
+
+            if (user == null)
+            {
+                return Unauthorized(new { message = "No account found with this username. Please check your username or register for a new account." });
+            }
+
+            if (user.PasswordHash == null || !BCrypt.Net.BCrypt.Verify(userLoginDto.Password, user.PasswordHash))
+            {
+                return Unauthorized(new { message = "Incorrect password. Please try again or reset your password." });
             }
 
             if (!user.EmailConfirmed)
             {
-                return Unauthorized("Please verify your email first.");
+                return Unauthorized(new { message = "Please verify your email or phone number first. Check your inbox for the verification code." });
             }
 
             // Generate a random 6-digit OTP
@@ -106,11 +138,22 @@ namespace CityBlogs.Controllers
             // Send OTP via chosen method
             if (userLoginDto.VerificationMethod == "sms" && !string.IsNullOrEmpty(user.PhoneNumber))
             {
+                Console.WriteLine($"[SMS] Sending OTP to phone: {user.PhoneNumber}");
                 await _smsService.SendSmsAsync(user.PhoneNumber, $"Your CityBlogs login OTP is: {otp}. Valid for 10 minutes.");
                 return Ok(new { message = "OTP sent to your phone. Please verify to login.", verificationMethod = "sms", contact = user.PhoneNumber });
             }
+            else if (userLoginDto.VerificationMethod == "sms" && string.IsNullOrEmpty(user.PhoneNumber))
+            {
+                Console.WriteLine($"[SMS] User requested SMS but no phone number found for user: {user.Username}");
+                return BadRequest(new { message = "SMS verification requested but no phone number is associated with your account. Please use email verification or update your profile with a phone number." });
+            }
             else
             {
+                if (string.IsNullOrEmpty(user.Email))
+                {
+                    return BadRequest(new { message = "Your account does not have an email address. Please contact support." });
+                }
+                Console.WriteLine($"[EMAIL] Sending OTP to email: {user.Email}");
                 await _emailService.SendEmailAsync(user.Email, "Your Login OTP", $"Your OTP is {otp}");
                 return Ok(new { message = "OTP sent to your email. Please verify to login.", verificationMethod = "email", contact = user.Email });
             }
@@ -126,7 +169,7 @@ namespace CityBlogs.Controllers
 
                 if (payload == null)
                 {
-                    return BadRequest("Invalid Google token");
+                    return BadRequest(new { message = "Invalid Google authentication. Please try again." });
                 }
 
                 // Check if user exists
@@ -255,7 +298,7 @@ namespace CityBlogs.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == otpRequestDto.Email);
             if (user == null)
             {
-                return NotFound("User not found.");
+                return NotFound(new { message = "No account found with this email address." });
             }
 
             // Generate a random 6-digit OTP
@@ -264,6 +307,11 @@ namespace CityBlogs.Controllers
             user.Otp = otp;
             user.OtpExpiry = DateTime.UtcNow.AddMinutes(10);
             await _context.SaveChangesAsync();
+
+            if (string.IsNullOrEmpty(user.Email))
+            {
+                return BadRequest(new { message = "Your account does not have an email address. Please contact support." });
+            }
 
             await _emailService.SendEmailAsync(user.Email, "Your OTP", $"Your OTP is {otp}");
 
@@ -276,12 +324,17 @@ namespace CityBlogs.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == otpVerifyDto.Email);
             if (user == null)
             {
-                return NotFound("User not found.");
+                return NotFound(new { message = "No account found with this email address." });
             }
 
-            if (user.Otp != otpVerifyDto.Otp || user.OtpExpiry < DateTime.UtcNow)
+            if (user.Otp != otpVerifyDto.Otp)
             {
-                return BadRequest("Invalid or expired OTP.");
+                return BadRequest(new { message = "Invalid OTP code. Please check the code and try again." });
+            }
+
+            if (user.OtpExpiry < DateTime.UtcNow)
+            {
+                return BadRequest(new { message = "This OTP has expired. Please request a new one." });
             }
 
             user.EmailConfirmed = true;
@@ -298,12 +351,17 @@ namespace CityBlogs.Controllers
             var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == loginWithOtpDto.Email);
             if (user == null)
             {
-                return NotFound("User not found.");
+                return NotFound(new { message = "No account found with this email address." });
             }
 
-            if (user.Otp != loginWithOtpDto.Otp || user.OtpExpiry < DateTime.UtcNow)
+            if (user.Otp != loginWithOtpDto.Otp)
             {
-                return BadRequest("Invalid or expired OTP.");
+                return BadRequest(new { message = "Invalid OTP code. Please check the code and try again." });
+            }
+
+            if (user.OtpExpiry < DateTime.UtcNow)
+            {
+                return BadRequest(new { message = "This OTP has expired. Please request a new one." });
             }
 
             user.Otp = null;
@@ -313,6 +371,119 @@ namespace CityBlogs.Controllers
             var token = GenerateJwtToken(user);
             var userDto = new { user.Id, user.Username, user.Role };
             return Ok(new { token, user = userDto });
+        }
+
+        [HttpGet("profile")]
+        [Authorize]
+        public async Task<IActionResult> GetUserProfile()
+        {
+            try
+            {
+                var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+                {
+                    return Unauthorized(new { message = "User authentication failed." });
+                }
+
+                var user = await _context.Users
+                    .Include(u => u.Blogs)
+                    .Include(u => u.Likes)
+                    .FirstOrDefaultAsync(u => u.Id == userId);
+
+                if (user == null)
+                {
+                    return NotFound(new { message = "User not found." });
+                }
+
+                // Get user statistics safely
+                var blogsCount = user.Blogs?.Count ?? 0;
+                var likesGivenCount = user.Likes?.Count ?? 0;
+                
+                var commentsCount = 0;
+                var wishlistCount = 0;
+                var totalLikesReceived = 0;
+                
+                try
+                {
+                    commentsCount = await _context.Comments.CountAsync(c => c.UserId == userId);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[PROFILE] Comments count error: {ex.Message}");
+                }
+                
+                try
+                {
+                    wishlistCount = await _context.Wishlists.CountAsync(w => w.UserId == userId);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[PROFILE] Wishlist count error: {ex.Message}");
+                }
+                
+                try
+                {
+                    // Get total likes received on user's blogs
+                    if (user.Blogs != null && user.Blogs.Any())
+                    {
+                        var blogIds = user.Blogs.Select(b => b.Id).ToList();
+                        totalLikesReceived = await _context.Likes
+                            .Where(l => blogIds.Contains(l.BlogId))
+                            .CountAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[PROFILE] Likes received count error: {ex.Message}");
+                }
+
+                var profileData = new
+                {
+                    user.Id,
+                    user.Username,
+                    user.Email,
+                    user.PhoneNumber,
+                    user.Role,
+                    user.ProfilePicture,
+                    user.AuthProvider,
+                    JoinedDate = (user.Blogs != null && user.Blogs.Any()) ? user.Blogs.Min(b => b.CreatedAt) : DateTime.UtcNow,
+                    Statistics = new
+                    {
+                        BlogsWritten = blogsCount,
+                        LikesGiven = likesGivenCount,
+                        LikesReceived = totalLikesReceived,
+                        CommentsPosted = commentsCount,
+                        WishlistItems = wishlistCount
+                    }
+                };
+
+                return Ok(profileData);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PROFILE ERROR]: {ex.Message}");
+                return StatusCode(500, new { message = "Failed to load profile data. Please try again later." });
+            }
+        }
+
+        [HttpPost("test-sms")]
+        public async Task<IActionResult> TestSms([FromBody] dynamic request)
+        {
+            try
+            {
+                string phoneNumber = request.phoneNumber;
+                string message = request.message ?? "Test SMS from CityBlogs";
+                
+                Console.WriteLine($"🧪 [TEST SMS] Testing SMS to: {phoneNumber}");
+                await _smsService.SendSmsAsync(phoneNumber, message);
+                
+                return Ok(new { message = "SMS test initiated. Check console logs for results.", phoneNumber });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ [TEST SMS] Error: {ex.Message}");
+                return StatusCode(500, new { message = "SMS test failed", error = ex.Message });
+            }
         }
     }
 }

@@ -84,7 +84,7 @@ namespace CityBlogs.Controllers
 
             if (blog == null)
             {
-                return NotFound();
+                return NotFound(new { message = "Blog not found. It may have been deleted or the ID is incorrect." });
             }
 
             blog.Views++;
@@ -153,18 +153,18 @@ namespace CityBlogs.Controllers
             
             if (string.IsNullOrEmpty(userIdString))
             {
-                return Unauthorized("User ID not found in token claims.");
+                return Unauthorized(new { message = "Authentication failed. Please log in again." });
             }
             
             if (!int.TryParse(userIdString, out var userId))
             {
-                return Unauthorized($"Invalid user ID format: '{userIdString}'");
+                return Unauthorized(new { message = "Invalid authentication token. Please log in again." });
             }
             // Validate that the city exists
             var cityExists = await _context.Cities.AnyAsync(c => c.Id == blogCreateDto.CityId);
             if (!cityExists)
             {
-                return BadRequest($"City with ID {blogCreateDto.CityId} does not exist.");
+                return BadRequest(new { message = $"City with ID {blogCreateDto.CityId} does not exist. Please select a valid city." });
             }
 
             // Extract first image from content if no cover image provided
@@ -204,7 +204,7 @@ namespace CityBlogs.Controllers
             var blog = await _context.Blogs.FindAsync(id);
             if (blog == null)
             {
-                return NotFound();
+                return NotFound(new { message = "Blog not found. It may have been deleted or the ID is incorrect." });
             }
 
             blog.Title = blogUpdateDto.Title;
@@ -257,7 +257,7 @@ namespace CityBlogs.Controllers
             var blog = await _context.Blogs.FindAsync(id);
             if (blog == null)
             {
-                return NotFound();
+                return NotFound(new { message = "Blog not found. It may have already been deleted." });
             }
 
             _context.Blogs.Remove(blog);

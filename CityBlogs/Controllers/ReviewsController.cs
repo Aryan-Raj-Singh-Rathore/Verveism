@@ -48,20 +48,20 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                return Unauthorized("User not authenticated");
+                return Unauthorized(new { message = "You must be logged in to submit a review." });
             }
 
             // Validate rating
             if (reviewDto.Rating < 1 || reviewDto.Rating > 5)
             {
-                return BadRequest("Rating must be between 1 and 5");
+                return BadRequest(new { message = "Rating must be between 1 and 5 stars." });
             }
 
             // Check if blog exists
             var blogExists = await _context.Blogs.AnyAsync(b => b.Id == reviewDto.BlogId);
             if (!blogExists)
             {
-                return NotFound("Blog not found");
+                return NotFound(new { message = "Blog not found. It may have been deleted." });
             }
 
             // Check if user already reviewed this blog
@@ -70,7 +70,7 @@ namespace CityBlogs.Controllers
             
             if (existingReview != null)
             {
-                return BadRequest("You have already reviewed this blog");
+                return BadRequest(new { message = "You have already reviewed this blog. You can edit your existing review instead." });
             }
 
             var review = new Review
@@ -107,20 +107,20 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                return Unauthorized("User not authenticated");
+                return Unauthorized(new { message = "You must be logged in to delete reviews." });
             }
 
             var review = await _context.Reviews.FindAsync(id);
             if (review == null)
             {
-                return NotFound();
+                return NotFound(new { message = "Review not found. It may have already been deleted." });
             }
 
             // Check if user owns the review or is admin
             var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
             if (review.UserId != userId && userRole != "Admin")
             {
-                return Forbid();
+                return StatusCode(403, new { message = "You can only delete your own reviews." });
             }
 
             _context.Reviews.Remove(review);

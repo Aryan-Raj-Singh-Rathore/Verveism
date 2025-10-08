@@ -1,5 +1,9 @@
 # Twilio SMS Setup Guide for Phone OTP
 
+> **🇮🇳 For Indian Phone Numbers:** Twilio has limitations with Indian numbers. 
+> Use **MSG91** instead! See `MSG91_SMS_SETUP_GUIDE.md` for setup instructions.
+> MSG91 is specifically designed for India and costs only ₹0.20 per SMS with 100 free credits!
+
 ## ✅ What's Been Implemented
 
 - Phone number field in registration form

@@ -17,6 +17,7 @@ namespace CityBlogs.Data
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Wishlist> Wishlists { get; set; }
         public DbSet<CityImage> CityImages { get; set; }
+        public DbSet<PlaceFeedback> PlaceFeedbacks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

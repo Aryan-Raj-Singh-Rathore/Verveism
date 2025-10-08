@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
 import { motion } from 'framer-motion';
-import { Save, X, Eye, Upload, Image, Bold, Italic, List, Link2 } from 'lucide-react';
-import { City, BlogCreateRequest, BlogSummary, filesAPI } from '../../services/api';
+import { Save, X, Upload, Eye, EyeOff, Type, Image, MapPin, Phone, Mail, DollarSign, Tag, Bold, Italic, List, Link2 } from 'lucide-react';
+import { BlogSummary, BlogCreateRequest, BlogUpdateDto, City, filesAPI } from '../../services/api';
 import toast from 'react-hot-toast';
+import { getImageUrl } from '../../utils/imageUtils';
 
 interface BlogEditorProps {
   cities: City[];
@@ -324,7 +324,7 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
                   {formData.coverImageUrl && (
                     <div className="mt-2">
                       <img 
-                        src={formData.coverImageUrl} 
+                        src={getImageUrl(formData.coverImageUrl)} 
                         alt="Cover preview" 
                         className="w-full h-32 object-cover rounded-lg border border-gray-300"
                         onError={(e) => {
@@ -452,9 +452,9 @@ const BlogEditor: React.FC<BlogEditorProps> = ({
                 </div>
                 
                 <div className="prose prose-lg max-w-none">
-                  <ReactMarkdown className="prose prose-lg max-w-none">
-                    {formData.content || 'Blog content will appear here...'}
-                  </ReactMarkdown>
+                  <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{
+                    __html: formData.content || '<p>Blog content will appear here...</p>'
+                  }} />
                 </div>
               </div>
             )}

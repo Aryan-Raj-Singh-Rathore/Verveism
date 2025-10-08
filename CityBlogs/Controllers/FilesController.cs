@@ -19,16 +19,16 @@ public class FilesController : ControllerBase
     public async Task<IActionResult> UploadImage(IFormFile file)
     {
         if (file == null || file.Length == 0)
-            return BadRequest("No file uploaded.");
+            return BadRequest(new { message = "No file selected. Please choose a file to upload." });
 
         if (file.Length > 5 * 1024 * 1024) // 5 MB limit
-            return BadRequest("File size exceeds the 5MB limit.");
+            return BadRequest(new { message = "File size exceeds the 5MB limit. Please choose a smaller image." });
 
         var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (string.IsNullOrEmpty(extension) || !allowedExtensions.Contains(extension))
         {
-            return BadRequest("Invalid file type. Only JPG, PNG, and GIF are allowed.");
+            return BadRequest(new { message = "Invalid file type. Only JPG, JPEG, PNG, and GIF files are allowed." });
         }
 
         try
@@ -53,7 +53,7 @@ public class FilesController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Internal server error: {ex.Message}");
+            return StatusCode(500, new { message = "Failed to upload image. Please try again later.", error = ex.Message });
         }
     }
 }

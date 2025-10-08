@@ -26,7 +26,7 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "You must be logged in to like posts." });
             }
 
             var userId = int.Parse(userIdClaim.Value);
@@ -35,7 +35,7 @@ namespace CityBlogs.Controllers
 
             if (existingLike != null)
             {
-                return BadRequest("You have already liked this post.");
+                return BadRequest(new { message = "You have already liked this post." });
             }
 
             var like = new Like
@@ -57,7 +57,7 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "You must be logged in to remove likes." });
             }
 
             var userId = int.Parse(userIdClaim.Value);
@@ -66,7 +66,7 @@ namespace CityBlogs.Controllers
 
             if (like == null)
             {
-                return NotFound("Like not found.");
+                return NotFound(new { message = "Like not found. You may not have liked this post yet." });
             }
 
             _context.Likes.Remove(like);
@@ -82,7 +82,7 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "You must be logged in to check like status." });
             }
 
             var userId = int.Parse(userIdClaim.Value);
@@ -99,7 +99,7 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "You must be logged in to like or unlike posts." });
             }
 
             var userId = int.Parse(userIdClaim.Value);
@@ -125,6 +125,66 @@ namespace CityBlogs.Controllers
                 _context.Likes.Add(like);
                 await _context.SaveChangesAsync();
                 return Ok(new { isLiked = true, message = "Added like" });
+            }
+        }
+
+        // GET: api/Likes/user/blogs
+        [HttpGet("user/blogs")]
+        [Authorize]
+        public async Task<IActionResult> GetUserLikedBlogs()
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+                if (userIdClaim == null)
+                {
+                    return Unauthorized(new { message = "You must be logged in to view liked posts." });
+                }
+
+                var userId = int.Parse(userIdClaim.Value);
+                
+                try
+                {
+                    var likedBlogs = await _context.Likes
+                    .Where(l => l.UserId == userId)
+                    .Include(l => l.Blog)
+                        .ThenInclude(b => b.City)
+                    .Include(l => l.Blog)
+                        .ThenInclude(b => b.User)
+                    .Include(l => l.Blog)
+                        .ThenInclude(b => b.Likes)
+                    .Include(l => l.Blog)
+                        .ThenInclude(b => b.Comments)
+                    .OrderByDescending(l => l.Blog.CreatedAt)
+                    .Select(l => new
+                    {
+                        l.Blog.Id,
+                        l.Blog.Title,
+                        l.Blog.Summary,
+                        l.Blog.Category,
+                        l.Blog.CoverImageUrl,
+                        l.Blog.Views,
+                        LikesCount = l.Blog.Likes.Count(),
+                        CommentsCount = l.Blog.Comments.Count(),
+                        l.Blog.CreatedAt,
+                        CityName = l.Blog.City != null ? l.Blog.City.Name : string.Empty,
+                        AuthorName = l.Blog.User != null ? l.Blog.User.Username : string.Empty
+                    })
+                    .ToListAsync();
+
+                    return Ok(likedBlogs);
+                }
+                catch (Exception dbEx)
+                {
+                    Console.WriteLine($"[LIKED BLOGS DB ERROR]: {dbEx.Message}");
+                    // Return empty list if there's a database issue
+                    return Ok(new List<object>());
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[LIKED BLOGS ERROR]: {ex.Message}");
+                return StatusCode(500, new { message = "Failed to load liked blogs. Please try again later." });
             }
         }
     }

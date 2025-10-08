@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Setup Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        pre {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>CityBlogs Admin Setup</h1>
+    
+    <h2>Step 1: Create/Update Admin User</h2>
+    <button onclick="createAdmin()">Create Verveism Admin</button>
+    <div id="createResult"></div>
+    
+    <h2>Step 2: Check Admin User</h2>
+    <button onclick="checkAdmin()">Check Verveism User</button>
+    <div id="checkResult"></div>
+    
+    <h2>Step 3: Test Login</h2>
+    <p>Username: <strong>Verveism</strong></p>
+    <p>Password: <strong>verveism@dev</strong></p>
+    <button onclick="testLogin()">Test Login</button>
+    <div id="loginResult"></div>
+
+    <script>
+        const API_URL = 'http://localhost:5091/api';
+
+        async function createAdmin() {
+            const resultDiv = document.getElementById('createResult');
+            resultDiv.innerHTML = '<p>Creating admin user...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/Setup/CreateAdminUser`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Success!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Error: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function checkAdmin() {
+            const resultDiv = document.getElementById('checkResult');
+            resultDiv.innerHTML = '<p>Checking admin user...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/Setup/CheckAdmin`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Admin user found!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Error: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<p>Testing login...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/Auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'Verveism',
+                        password: 'verveism@dev',
+                        verificationMethod: 'email'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Login successful! OTP sent.</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <p><strong>Note:</strong> Check the backend console for the OTP code.</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Login failed: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, MapPin, FileText, BarChart3, Eye, Settings, ChevronDown, ChevronUp } from 'lucide-react';
-import { BlogSummary, blogsAPI, citiesAPI, City, BlogCreateRequest, authAPI } from '../services/api';
+import { Plus, MapPin, FileText, BarChart3, Eye, Settings, ChevronDown, ChevronUp, MessageSquare } from 'lucide-react';
+import { BlogSummary, blogsAPI, citiesAPI, City, BlogCreateRequest, authAPI, placeFeedbackAPI, PlaceFeedbackDto, UserSuggestionDto } from '../services/api';
 import BlogEditor from '../components/admin/BlogEditor';
 import BlogManagement from '../components/admin/BlogManagement';
 import CityImageManager from '../components/admin/CityImageManager';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { getImageUrl } from '../utils/imageUtils';
 
 const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -18,8 +19,35 @@ const AdminDashboard: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newCityName, setNewCityName] = useState('');
   const [isCreatingCity, setIsCreatingCity] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'blogs' | 'cities'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'blogs' | 'cities' | 'feedback'>('overview');
   const [expandedCityId, setExpandedCityId] = useState<number | null>(null);
+  const [pendingFeedback, setPendingFeedback] = useState<PlaceFeedbackDto[]>([]);
+  const [approvedFeedback, setApprovedFeedback] = useState<UserSuggestionDto[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [selectedFeedback, setSelectedFeedback] = useState<PlaceFeedbackDto | UserSuggestionDto | null>(null);
+
+  const fetchFeedbackData = async () => {
+    try {
+      setFeedbackLoading(true);
+      const [pending, approved] = await Promise.all([
+        placeFeedbackAPI.getPendingFeedback(),
+        placeFeedbackAPI.getApprovedFeedback()
+      ]);
+      setPendingFeedback(pending);
+      setApprovedFeedback(approved);
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to load feedback data. Please refresh the page.';
+      toast.error(errorMessage);
+    } finally {
+      setFeedbackLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'feedback') {
+      fetchFeedbackData();
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     fetchData();
@@ -41,8 +69,9 @@ const AdminDashboard: React.FC = () => {
         }
       }
       setBlogs(allBlogs);
-    } catch (error) {
-      toast.error('Failed to fetch data');
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to load dashboard data. Please refresh the page.';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -58,8 +87,9 @@ const AdminDashboard: React.FC = () => {
       setNewCityName('');
       toast.success('City created successfully');
       await fetchData();
-    } catch (error) {
-      toast.error('Failed to create city');
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to create city. Please try again.';
+      toast.error(errorMessage);
     } finally {
       setIsCreatingCity(false);
     }
@@ -116,8 +146,20 @@ const AdminDashboard: React.FC = () => {
       await blogsAPI.deleteBlog(blogId);
       toast.success('Blog deleted successfully');
       await fetchData();
-    } catch (error) {
-      toast.error('Failed to delete blog');
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to delete blog. Please try again.';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleApproval = async (id: number, isApproved: boolean) => {
+    try {
+      await placeFeedbackAPI.approveFeedback(id, { isApproved, adminNotes: '' });
+      toast.success(`Feedback ${isApproved ? 'approved' : 'rejected'} successfully`);
+      fetchFeedbackData();
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to update feedback. Please try again.';
+      toast.error(errorMessage);
     }
   };
 
@@ -161,6 +203,7 @@ const AdminDashboard: React.FC = () => {
               { id: 'overview', label: 'Overview', icon: BarChart3 },
               { id: 'blogs', label: 'Blog Posts', icon: FileText },
               { id: 'cities', label: 'Cities', icon: MapPin },
+              { id: 'feedback', label: 'Feedback', icon: MessageSquare },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -422,6 +465,128 @@ const AdminDashboard: React.FC = () => {
               </div>
             </motion.div>
           )}
+
+          {activeTab === 'feedback' && (
+            <motion.div
+              key="feedback"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              className="space-y-6"
+            >
+              <h2 className="text-2xl font-bold text-gray-900">Feedback Management</h2>
+
+              {/* Feedback Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Pending</p>
+                      <p className="text-3xl font-bold text-gray-900">{pendingFeedback.length}</p>
+                    </div>
+                    <MessageSquare className="h-8 w-8 text-orange-500" />
+                  </div>
+                </div>
+
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Approved</p>
+                      <p className="text-3xl font-bold text-gray-900">{approvedFeedback.length}</p>
+                    </div>
+                    <MessageSquare className="h-8 w-8 text-green-500" />
+                  </div>
+                </div>
+
+                <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">Total</p>
+                      <p className="text-3xl font-bold text-gray-900">{pendingFeedback.length + approvedFeedback.length}</p>
+                    </div>
+                    <MessageSquare className="h-8 w-8 text-blue-500" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Feedback Lists */}
+              {feedbackLoading ? (
+                <div className="text-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+                </div>
+              ) : (
+                <>
+                  {/* Pending Feedback */}
+                  <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Pending Review ({pendingFeedback.length})</h3>
+                    {pendingFeedback.length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">No pending feedback to review</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {pendingFeedback.slice(0, 5).map((feedback) => (
+                          <div 
+                            key={feedback.id} 
+                            className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 cursor-pointer transition-colors"
+                            onClick={() => setSelectedFeedback(feedback)}
+                          >
+                            <div className="flex justify-between items-start">
+                              <div className="flex-1">
+                                <h4 className="font-semibold text-gray-900">{feedback.placeName}</h4>
+                                <p className="text-sm text-gray-600">{feedback.city} • {feedback.category}</p>
+                                <p className="text-sm text-gray-700 mt-1">{feedback.description.substring(0, 100)}...</p>
+                                <p className="text-xs text-gray-500 mt-2">By {feedback.submittedBy} • {new Date(feedback.submittedDate).toLocaleDateString()}</p>
+                              </div>
+                              <div className="flex gap-2 ml-4" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  onClick={() => handleApproval(feedback.id, true)}
+                                  className="px-3 py-1 bg-green-500 text-white text-sm rounded hover:bg-green-600"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  onClick={() => handleApproval(feedback.id, false)}
+                                  className="px-3 py-1 bg-red-500 text-white text-sm rounded hover:bg-red-600"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Approved Feedback */}
+                  <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-white/20 shadow-lg">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Recently Approved ({approvedFeedback.length})</h3>
+                    {approvedFeedback.length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">No approved feedback yet</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {approvedFeedback.slice(0, 5).map((feedback) => (
+                          <div 
+                            key={feedback.id} 
+                            className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 cursor-pointer transition-colors"
+                            onClick={() => setSelectedFeedback(feedback)}
+                          >
+                            <div className="flex justify-between items-start">
+                              <div className="flex-1">
+                                <h4 className="font-semibold text-gray-900">{feedback.placeName}</h4>
+                                <p className="text-sm text-gray-600">{feedback.city} • {feedback.category}</p>
+                                <p className="text-sm text-gray-700 mt-1">{feedback.description.substring(0, 100)}...</p>
+                                <p className="text-xs text-gray-500 mt-2">By {feedback.submittedBy} • Approved {new Date(feedback.submittedDate).toLocaleDateString()}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </motion.div>
+          )}
         </AnimatePresence>
 
         {/* Blog Editor Modal */}
@@ -434,6 +599,126 @@ const AdminDashboard: React.FC = () => {
               onCancel={resetForm}
               isSubmitting={isSubmitting}
             />
+          )}
+        </AnimatePresence>
+
+        {/* Feedback Preview Modal */}
+        <AnimatePresence>
+          {selectedFeedback && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedFeedback(null);
+              }}
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-white rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex justify-between items-start mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900">{selectedFeedback.placeName}</h2>
+                  <button
+                    onClick={() => setSelectedFeedback(null)}
+                    className="text-gray-400 hover:text-gray-600 text-2xl"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-600">City</p>
+                    <p className="text-gray-900">{selectedFeedback.city}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-semibold text-gray-600">Category</p>
+                    <p className="text-gray-900">{selectedFeedback.category}</p>
+                  </div>
+
+                  {selectedFeedback.subCategory && (
+                    <div>
+                      <p className="text-sm font-semibold text-gray-600">Sub-Category</p>
+                      <p className="text-gray-900">{selectedFeedback.subCategory}</p>
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-sm font-semibold text-gray-600">Description</p>
+                    <p className="text-gray-900 whitespace-pre-wrap">{selectedFeedback.description}</p>
+                  </div>
+
+                  {selectedFeedback.location && (
+                    <div>
+                      <p className="text-sm font-semibold text-gray-600">Location</p>
+                      <p className="text-gray-900">{selectedFeedback.location}</p>
+                    </div>
+                  )}
+
+                  {selectedFeedback.images && selectedFeedback.images.length > 0 && (
+                    <div>
+                      <p className="text-sm font-semibold text-gray-600 mb-2">Images ({selectedFeedback.images.length})</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        {selectedFeedback.images.map((img, idx) => (
+                          <div key={idx} className="relative">
+                            <img
+                              src={getImageUrl(img)}
+                              alt={`${selectedFeedback.placeName} ${idx + 1}`}
+                              className="w-full h-48 object-cover rounded-lg border border-gray-200"
+                              onError={(e) => {
+                                console.error('Image failed to load:', img);
+                                (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x300?text=Image+Not+Found';
+                              }}
+                            />
+                            <p className="text-xs text-gray-500 mt-1 truncate" title={img}>{img}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <p className="text-sm font-semibold text-gray-600">Submitted By</p>
+                    <p className="text-gray-900">{selectedFeedback.submittedBy}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-semibold text-gray-600">Submitted Date</p>
+                    <p className="text-gray-900">{new Date(selectedFeedback.submittedDate).toLocaleString()}</p>
+                  </div>
+
+                  {'isApproved' in selectedFeedback && !selectedFeedback.isApproved && (
+                    <div className="flex gap-4 pt-4 border-t">
+                      <button
+                        onClick={() => {
+                          handleApproval(selectedFeedback.id, true);
+                          setSelectedFeedback(null);
+                        }}
+                        className="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-semibold"
+                      >
+                        approve
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleApproval(selectedFeedback.id, false);
+                          setSelectedFeedback(null);
+                        }}
+                        className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-semibold"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
           )}
         </AnimatePresence>
       </motion.div>

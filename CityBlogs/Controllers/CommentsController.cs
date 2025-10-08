@@ -25,7 +25,7 @@ namespace CityBlogs.Controllers
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
             if (userIdClaim == null)
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "You must be logged in to post a comment." });
             }
 
             var userId = int.Parse(userIdClaim.Value);

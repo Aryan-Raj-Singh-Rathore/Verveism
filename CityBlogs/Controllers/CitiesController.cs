@@ -22,45 +22,59 @@ namespace CityBlogs.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<CityDto>>> GetCities()
         {
-            return await _context.Cities
-                .Include(c => c.Images)
-                .Select(c => new CityDto
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Images = c.Images.OrderBy(i => i.DisplayOrder).Select(i => new CityImageDto
+            try
+            {
+                return await _context.Cities
+                    .Include(c => c.Images)
+                    .Select(c => new CityDto
                     {
-                        Id = i.Id,
-                        ImageUrl = i.ImageUrl,
-                        DisplayOrder = i.DisplayOrder
-                    }).ToList()
-                })
-                .ToListAsync();
+                        Id = c.Id,
+                        Name = c.Name,
+                        Images = c.Images.OrderBy(i => i.DisplayOrder).Select(i => new CityImageDto
+                        {
+                            Id = i.Id,
+                            ImageUrl = i.ImageUrl,
+                            DisplayOrder = i.DisplayOrder
+                        }).ToList()
+                    })
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Failed to load cities. Please try again later.", error = ex.Message });
+            }
         }
 
         [HttpGet("search/{name}")]
         public async Task<ActionResult<CityDto>> SearchCityByName(string name)
         {
-            var city = await _context.Cities
-                .Include(c => c.Images)
-                .FirstOrDefaultAsync(c => c.Name.ToLower() == name.ToLower());
-
-            if (city == null)
+            try
             {
-                return NotFound(new { message = "We are not in this location" });
-            }
+                var city = await _context.Cities
+                    .Include(c => c.Images)
+                    .FirstOrDefaultAsync(c => c.Name.ToLower() == name.ToLower());
 
-            return new CityDto
-            {
-                Id = city.Id,
-                Name = city.Name,
-                Images = city.Images.OrderBy(i => i.DisplayOrder).Select(i => new CityImageDto
+                if (city == null)
                 {
-                    Id = i.Id,
-                    ImageUrl = i.ImageUrl,
-                    DisplayOrder = i.DisplayOrder
-                }).ToList()
-            };
+                    return NotFound(new { message = "We are not in this location" });
+                }
+
+                return new CityDto
+                {
+                    Id = city.Id,
+                    Name = city.Name,
+                    Images = city.Images.OrderBy(i => i.DisplayOrder).Select(i => new CityImageDto
+                    {
+                        Id = i.Id,
+                        ImageUrl = i.ImageUrl,
+                        DisplayOrder = i.DisplayOrder
+                    }).ToList()
+                };
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Failed to search for city. Please try again later.", error = ex.Message });
+            }
         }
 
         [HttpPost]
@@ -86,7 +100,7 @@ namespace CityBlogs.Controllers
             var city = await _context.Cities.FindAsync(cityId);
             if (city == null)
             {
-                return NotFound("City not found");
+                return NotFound(new { message = "City not found. Please check the city ID and try again." });
             }
 
             var cityImage = new CityImage
@@ -117,7 +131,7 @@ namespace CityBlogs.Controllers
 
             if (cityImage == null)
             {
-                return NotFound("Image not found");
+                return NotFound(new { message = "City image not found. It may have already been deleted." });
             }
 
             _context.CityImages.Remove(cityImage);

@@ -64,7 +64,22 @@ builder.Services.AddDbContext<BlogContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddSingleton<IEmailService, MockEmailService>();
-builder.Services.AddSingleton<ISmsService, TwilioSmsService>();
+
+// Register HttpClient for SMS services
+builder.Services.AddHttpClient();
+
+// Register SMS Service based on configuration
+var smsProvider = builder.Configuration["SmsProvider"]?.ToLower() ?? "twilio";
+if (smsProvider == "msg91")
+{
+    builder.Services.AddSingleton<ISmsService, Msg91SimpleSmsService>();
+    Console.WriteLine("🔔 SMS Provider: MSG91 (Supports Indian numbers)");
+}
+else
+{
+    builder.Services.AddSingleton<ISmsService, TwilioSmsService>();
+    Console.WriteLine("🔔 SMS Provider: Twilio");
+}
 
 // Add JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"];

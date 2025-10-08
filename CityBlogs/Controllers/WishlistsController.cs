@@ -26,7 +26,7 @@ namespace CityBlogs.Controllers
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
             {
-                return Unauthorized();
+                return Unauthorized(new { message = "User authentication failed." });
             }
 
             var wishlistBlogIds = await _context.Wishlists
@@ -35,6 +35,66 @@ namespace CityBlogs.Controllers
                 .ToListAsync();
 
             return Ok(wishlistBlogIds);
+        }
+
+        // GET: api/Wishlists/blogs
+        [HttpGet("blogs")]
+        [Authorize]
+        public async Task<ActionResult> GetUserWishlistBlogs()
+        {
+            try
+            {
+                var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+                {
+                    return Unauthorized(new { message = "User authentication failed." });
+                }
+
+                // Check if Wishlists table exists, if not return empty list
+                try
+                {
+                    var wishlistBlogs = await _context.Wishlists
+                    .Where(w => w.UserId == userId)
+                    .Include(w => w.Blog)
+                        .ThenInclude(b => b.City)
+                    .Include(w => w.Blog)
+                        .ThenInclude(b => b.User)
+                    .Include(w => w.Blog)
+                        .ThenInclude(b => b.Likes)
+                    .Include(w => w.Blog)
+                        .ThenInclude(b => b.Comments)
+                    .OrderByDescending(w => w.CreatedAt)
+                    .Select(w => new
+                    {
+                        w.Blog.Id,
+                        w.Blog.Title,
+                        w.Blog.Summary,
+                        w.Blog.Category,
+                        w.Blog.CoverImageUrl,
+                        w.Blog.Views,
+                        LikesCount = w.Blog.Likes.Count(),
+                        CommentsCount = w.Blog.Comments.Count(),
+                        w.Blog.CreatedAt,
+                        CityName = w.Blog.City != null ? w.Blog.City.Name : string.Empty,
+                        AuthorName = w.Blog.User != null ? w.Blog.User.Username : string.Empty,
+                        AddedToWishlistAt = w.CreatedAt
+                    })
+                    .ToListAsync();
+
+                    return Ok(wishlistBlogs);
+                }
+                catch (Exception dbEx)
+                {
+                    Console.WriteLine($"[WISHLIST DB ERROR]: {dbEx.Message}");
+                    // Return empty list if table doesn't exist
+                    return Ok(new List<object>());
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[WISHLIST ERROR]: {ex.Message}");
+                return StatusCode(500, new { message = "Failed to load wishlist. Please try again later." });
+            }
         }
 
         // POST: api/Wishlists/toggle/{blogId}

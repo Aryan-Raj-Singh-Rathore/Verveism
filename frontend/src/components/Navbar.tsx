@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, User, LogOut, Menu, X, Shield, Search, Bookmark } from 'lucide-react';
+import { MapPin, User, LogOut, Menu, X, Shield, Search, Bookmark, MessageSquare } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCity } from '../contexts/CityContext';
 import toast from 'react-hot-toast';
@@ -116,6 +116,16 @@ const Navbar: React.FC = () => {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
+            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+              <Link
+                to="/suggestions"
+                className="flex items-center space-x-2 px-4 py-2 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-all font-medium shadow-sm"
+              >
+                <MessageSquare className="h-4 w-4" />
+                <span>Suggestions</span>
+              </Link>
+            </motion.div>
+
             {isAuthenticated ? (
               <>
                 {isAdmin && (
@@ -219,6 +229,15 @@ const Navbar: React.FC = () => {
                 >
                   Home
                 </Link>
+
+                <Link
+                  to="/suggestions"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Suggestions</span>
+                </Link>
                 
                 {isAuthenticated ? (
                   <>
@@ -258,6 +277,14 @@ const Navbar: React.FC = () => {
                   </>
                 ) : (
                   <div className="flex flex-col space-y-2">
+                    <Link
+                      to="/suggestions"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center justify-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
+                    >
+                      <MessageSquare className="h-4 w-4" />
+                      <span>Suggestions</span>
+                    </Link>
                     <Link
                       to="/login"
                       onClick={() => setIsMobileMenuOpen(false)}

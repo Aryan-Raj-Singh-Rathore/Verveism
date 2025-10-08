@@ -102,6 +102,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const isAdmin = user?.role === 'Admin' || user?.role === 'admin';
 
+  // Debug logging
+  useEffect(() => {
+    if (user) {
+      console.log('Current User:', user);
+      console.log('User Role:', user.role);
+      console.log('Is Admin:', isAdmin);
+    }
+  }, [user, isAdmin]);
+
   return (
     <AuthContext.Provider value={{ user, isAuthenticated: !!user, isAdmin, login, logout, isLoading }}>
       {children}

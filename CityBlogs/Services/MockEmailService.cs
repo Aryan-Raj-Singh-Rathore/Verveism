@@ -19,7 +19,12 @@ namespace CityBlogs.Services
             {
                 var emailSettings = _configuration.GetSection("EmailSettings");
                 var smtpServer = emailSettings["SmtpServer"];
-                var smtpPort = int.Parse(emailSettings["SmtpPort"]);
+                var smtpPortString = emailSettings["SmtpPort"];
+                if (string.IsNullOrEmpty(smtpPortString) || !int.TryParse(smtpPortString, out var smtpPort))
+                {
+                    Console.WriteLine("Invalid SMTP port configuration, using default port 587");
+                    smtpPort = 587;
+                }
                 var senderEmail = emailSettings["SenderEmail"];
                 var senderName = emailSettings["SenderName"];
                 var username = emailSettings["Username"];

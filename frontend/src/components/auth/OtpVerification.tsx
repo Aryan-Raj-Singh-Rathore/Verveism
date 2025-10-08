@@ -26,7 +26,11 @@ const OtpVerification: React.FC<OtpVerificationProps> = ({ email, onVerify, isLo
           toast.success('OTP auto-filled!');
         }
       }).catch(err => {
-        console.error('WebOTP API error:', err);
+        // Silently handle errors - WebOTP is optional enhancement
+        // Only log non-abort/non-timeout errors for debugging
+        if (err.name !== 'AbortError' && err.name !== 'InvalidStateError') {
+          console.log('WebOTP API error:', err.name, err.message);
+        }
       });
       return () => ac.abort();
     }

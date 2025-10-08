@@ -40,7 +40,8 @@ const Login: React.FC = () => {
     setIsLoading(true);
     try {
       const response = await authAPI.login(formData);
-      setEmail(response.email);
+      // The API returns 'contact' which is the email or phone number
+      setEmail(response.contact || response.email);
       setShowOtp(true);
       toast.success(response.message);
     } catch (error: any) {

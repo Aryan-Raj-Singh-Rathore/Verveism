@@ -5,6 +5,7 @@ import { Search, Heart, MapPin, X, Navigation } from 'lucide-react';
 import { BlogSummary, blogsAPI, citiesAPI } from '../services/api';
 import { useCity } from '../contexts/CityContext';
 import toast from 'react-hot-toast';
+import { getImageUrl } from '../utils/imageUtils';
 
 const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,9 +85,10 @@ const Home: React.FC = () => {
           performSearch(cityName);
           
           toast.success(`Location detected: ${cityName}`);
-        } catch (error) {
+        } catch (error: any) {
           console.error('Failed to get city name from coordinates', error);
-          toast.error('Failed to detect city name');
+          const errorMessage = error.response?.data?.message || 'Unable to detect your city. Please try searching manually.';
+          toast.error(errorMessage);
           setShowLocationModal(false);
           setIsDetectingLocation(false);
         }
@@ -142,8 +144,9 @@ const Home: React.FC = () => {
       
       setBlogsByCategory(grouped);
       setCategories(Object.keys(grouped));
-    } catch (error) {
-      toast.error('Failed to fetch blogs');
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to load blogs. Please refresh the page.';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -159,15 +162,17 @@ const Home: React.FC = () => {
       const city = cities.find(c => c.name.toLowerCase() === cityName.toLowerCase());
       
       if (!city) {
-        toast.error('We are not in this location');
+        // Navigate to NotFoundPage with the city name
+        navigate(`/city/${cityName}`);
         setIsLoading(false);
         return;
       }
 
-      // Navigate to city page
-      navigate(`/city/${city.id}`);
-    } catch (error) {
-      toast.error('Failed to search city');
+      // Navigate to city page using city name
+      navigate(`/city/${city.name}`);
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'City not found. Please try a different city name.';
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -309,7 +314,11 @@ const Home: React.FC = () => {
                         <div className="relative aspect-[4/3] overflow-hidden">
                           {blog.coverImageUrl ? (
                             <img
-                              src={blog.coverImageUrl}
+                              src={getImageUrl(blog.coverImageUrl)}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = 'https://via.placeholder.com/400x300?text=Image+Not+Available';
+                              }}
                               alt={blog.title}
                               className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
                             />

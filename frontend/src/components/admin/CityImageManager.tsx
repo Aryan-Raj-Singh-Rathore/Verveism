@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Image as ImageIcon, Upload, X } from 'lucide-react';
+import { Plus, X, Upload, Trash2, GripVertical } from 'lucide-react';
 import { City, citiesAPI, filesAPI } from '../../services/api';
 import toast from 'react-hot-toast';
+import { getImageUrl } from '../../utils/imageUtils';
 
 interface CityImageManagerProps {
   city: City;
@@ -94,7 +95,11 @@ const CityImageManager: React.FC<CityImageManagerProps> = ({ city, onUpdate }) =
               className="relative group rounded-lg overflow-hidden shadow-lg"
             >
               <img
-                src={image.imageUrl}
+                src={getImageUrl(image.imageUrl)}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = 'https://via.placeholder.com/400x300?text=Image+Not+Available';
+                }}
                 alt={`${city.name} - ${image.displayOrder}`}
                 className="w-full h-48 object-cover"
               />
@@ -114,7 +119,7 @@ const CityImageManager: React.FC<CityImageManagerProps> = ({ city, onUpdate }) =
         </div>
       ) : (
         <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-          <ImageIcon className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-500">No images added yet</p>
         </div>
       )}
@@ -229,7 +234,7 @@ const CityImageManager: React.FC<CityImageManagerProps> = ({ city, onUpdate }) =
                     Preview
                   </label>
                   <img
-                    src={imageUrl}
+                    src={getImageUrl(imageUrl)}
                     alt="Preview"
                     className="w-full h-48 object-cover rounded-lg"
                     onError={() => toast.error('Invalid image URL')}
