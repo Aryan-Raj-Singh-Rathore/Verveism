@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { blogsAPI, commentsAPI, likesAPI, BlogDetails, Comment, CommentCreateRequest } from '../services/api';
+import { blogsAPI, commentsAPI, likesAPI, ratingsAPI, BlogDetails, Comment, CommentCreateRequest } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
-import { User, Calendar, Heart, MessageSquare, MapPin, Phone, Mail, DollarSign, Tag, ArrowLeft, Eye, ExternalLink, Send, Trash2, MessageCircle, Bookmark, Star } from 'lucide-react';
+import { User, Calendar, Heart, MessageSquare, MapPin, Phone, Mail, DollarSign, Tag, ArrowLeft, Eye, ExternalLink, Send, Trash2, MessageCircle, Bookmark } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../utils/imageUtils';
 import ShareButton from '../components/ShareButton';
+import StarRating from '../components/StarRating';
+import InteractiveStarRating from '../components/InteractiveStarRating';
 
 const BlogDetail: React.FC = () => {
   const { blogId } = useParams<{ blogId: string }>();
@@ -20,6 +22,9 @@ const BlogDetail: React.FC = () => {
   const [newComment, setNewComment] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [showRedirectModal, setShowRedirectModal] = useState(false);
+  const [userRating, setUserRating] = useState<number>(0);
+  const [averageRating, setAverageRating] = useState<number>(0);
+  const [ratingsCount, setRatingsCount] = useState<number>(0);
 
   useEffect(() => {
     if (blogId) {
@@ -34,6 +39,8 @@ const BlogDetail: React.FC = () => {
       const data = await blogsAPI.getBlogDetails(parseInt(blogId));
       setBlog(data);
       setLikesCount(data.likesCount);
+      setAverageRating(data.averageRating || 0);
+      setRatingsCount(data.ratingsCount || 0);
       
       // Check if blog is wishlisted and liked
       if (isAuthenticated) {
@@ -46,8 +53,12 @@ const BlogDetail: React.FC = () => {
           const liked = false; // Placeholder until likesAPI.check is implemented
           console.log('Initial like status:', liked);
           setIsLiked(liked);
+
+          // Get user's rating
+          const userRatingData = await ratingsAPI.getUserRating(parseInt(blogId));
+          setUserRating(userRatingData?.stars || 0);
         } catch (error: any) {
-          console.error('Failed to check wishlist/like status:', error);
+          console.error('Failed to check wishlist/like/rating status:', error);
           console.error('Error response:', error.response?.data);
         }
       }
@@ -144,6 +155,24 @@ const BlogDetail: React.FC = () => {
       await fetchBlog();
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Failed to delete comment. Please try again.';
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleRating = async (stars: number) => {
+    if (!isAuthenticated || !blogId) {
+      toast.error('Please login to rate');
+      return;
+    }
+
+    try {
+      const result = await ratingsAPI.submitRating(parseInt(blogId), stars);
+      setUserRating(stars);
+      setAverageRating(result.averageRating);
+      setRatingsCount(result.ratingsCount);
+      toast.success(result.message || 'Rating submitted successfully');
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || 'Failed to submit rating. Please try again.';
       toast.error(errorMessage);
     }
   };
@@ -462,12 +491,39 @@ const BlogDetail: React.FC = () => {
                 <span className="text-lg font-semibold">{likesCount} Likes</span>
               </motion.button>
 
-              {/* Rating */}
-              <div className="flex items-center justify-center space-x-1 mb-6">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} className="h-6 w-6 text-yellow-400 fill-current" />
-                ))}
-                <span className="ml-2 text-gray-600 font-medium">4.5</span>
+              {/* Rating Section */}
+              <div className="mb-8">
+                <div className="text-center mb-4">
+                  <p className="text-sm text-gray-600 mb-2">Rate this place</p>
+                  <InteractiveStarRating
+                    currentRating={userRating}
+                    onRate={handleRating}
+                    isAuthenticated={isAuthenticated}
+                    size="lg"
+                  />
+                </div>
+                
+                {/* Average Rating Display */}
+                {ratingsCount > 0 && (
+                  <div className="text-center pt-4 border-t border-gray-200">
+                    <div className="flex items-center justify-center gap-2 mb-1">
+                      <StarRating 
+                        rating={averageRating} 
+                        size="md"
+                        showValue={true}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      Based on {ratingsCount} rating{ratingsCount !== 1 ? 's' : ''}
+                    </p>
+                  </div>
+                )}
+                
+                {ratingsCount === 0 && (
+                  <div className="text-center pt-4 border-t border-gray-200">
+                    <p className="text-sm text-gray-500">No ratings yet. Be the first to rate!</p>
+                  </div>
+                )}
               </div>
 
               {/* Location */}

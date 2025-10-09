@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { MapPin, Calendar, User, Filter, Search, MessageSquare, ExternalLink } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MapPin, Calendar, User, Filter, Search, MessageSquare, ExternalLink, X, Image as ImageIcon } from 'lucide-react';
 import { placeFeedbackAPI, UserSuggestionDto } from '../services/api';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../utils/imageUtils';
@@ -11,11 +11,17 @@ const UserSuggestionsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedSuggestion, setSelectedSuggestion] = useState<UserSuggestionDto | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleSuggestionClick = async (suggestion: UserSuggestionDto) => {
-    // Since these are approved suggestions, they should have corresponding blogs
-    // Navigate to the details page (port 3001)
-    window.open(`http://localhost:3001/search?q=${encodeURIComponent(suggestion.placeName)}`, '_blank');
+    setSelectedSuggestion(suggestion);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedSuggestion(null);
   };
 
   useEffect(() => {
@@ -244,6 +250,172 @@ const UserSuggestionsPage: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* Detail Modal */}
+        <AnimatePresence>
+          {isModalOpen && selectedSuggestion && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
+                onClick={closeModal}
+              />
+
+              {/* Modal */}
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9, y: 50 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.9, y: 50 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                  className="w-full max-w-4xl max-h-[90vh] overflow-hidden pointer-events-auto relative bg-white rounded-3xl shadow-2xl"
+                >
+                  {/* Close Button */}
+                  <button
+                    onClick={closeModal}
+                    className="absolute top-4 right-4 p-2 rounded-full bg-white/90 hover:bg-white transition-all shadow-lg z-10 group"
+                  >
+                    <X className="h-6 w-6 text-gray-600 group-hover:text-gray-900 transition-colors" />
+                  </button>
+
+                  {/* Scrollable Content */}
+                  <div className="overflow-y-auto max-h-[90vh] custom-scrollbar">
+                    {/* Hero Image */}
+                    {selectedSuggestion.images && selectedSuggestion.images.length > 0 ? (
+                      <div className="relative h-64 md:h-80 overflow-hidden">
+                        <img
+                          src={getImageUrl(selectedSuggestion.images[0])}
+                          alt={selectedSuggestion.placeName}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.src = 'https://via.placeholder.com/800x400?text=Image+Not+Available';
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                        
+                        {/* Category Badge */}
+                        <div className="absolute top-4 left-4">
+                          <span className={`px-4 py-2 text-sm font-semibold rounded-full shadow-lg ${getCategoryColor(selectedSuggestion.category)}`}>
+                            {selectedSuggestion.category}
+                          </span>
+                        </div>
+
+                        {/* Title Overlay */}
+                        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
+                          <motion.h2
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.2 }}
+                            className="text-3xl md:text-4xl font-bold text-white mb-2"
+                          >
+                            {selectedSuggestion.placeName}
+                          </motion.h2>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="relative h-64 md:h-80 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        <ImageIcon className="h-24 w-24 text-white/30" />
+                        <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
+                          <h2 className="text-3xl md:text-4xl font-bold text-white mb-2">
+                            {selectedSuggestion.placeName}
+                          </h2>
+                        </div>
+                        <div className="absolute top-4 left-4">
+                          <span className={`px-4 py-2 text-sm font-semibold rounded-full shadow-lg ${getCategoryColor(selectedSuggestion.category)}`}>
+                            {selectedSuggestion.category}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Content */}
+                    <div className="p-6 md:p-8">
+                      {/* Meta Information */}
+                      <div className="flex flex-wrap items-center gap-4 mb-6 pb-6 border-b border-gray-200">
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <User className="h-5 w-5 text-blue-500" />
+                          <span className="font-medium">Suggested by {selectedSuggestion.submittedBy}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <Calendar className="h-5 w-5 text-purple-500" />
+                          <span>{formatDate(selectedSuggestion.submittedDate)}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <MapPin className="h-5 w-5 text-green-500" />
+                          <span>{selectedSuggestion.city}{selectedSuggestion.location && `, ${selectedSuggestion.location}`}</span>
+                        </div>
+                      </div>
+
+                      {/* Sub Category */}
+                      {selectedSuggestion.subCategory && (
+                        <div className="mb-6">
+                          <h3 className="text-lg font-bold text-gray-900 mb-2">Type</h3>
+                          <p className="text-gray-700">{selectedSuggestion.subCategory}</p>
+                        </div>
+                      )}
+
+                      {/* Description */}
+                      <div className="mb-8">
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">Description</h3>
+                        <p className="text-gray-700 leading-relaxed text-lg whitespace-pre-wrap">
+                          {selectedSuggestion.description}
+                        </p>
+                      </div>
+
+                      {/* Additional Images */}
+                      {selectedSuggestion.images && selectedSuggestion.images.length > 1 && (
+                        <div className="mb-8">
+                          <h3 className="text-xl font-bold text-gray-900 mb-4">More Images</h3>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {selectedSuggestion.images.slice(1).map((image, idx) => (
+                              <div key={idx} className="relative h-40 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-shadow">
+                                <img
+                                  src={getImageUrl(image)}
+                                  alt={`${selectedSuggestion.placeName} ${idx + 2}`}
+                                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = 'https://via.placeholder.com/400x300?text=Image+Not+Available';
+                                  }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-col sm:flex-row gap-4">
+                        <motion.button
+                          onClick={() => window.open(`http://localhost:3001/search?q=${encodeURIComponent(selectedSuggestion.placeName)}`, '_blank')}
+                          className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-xl font-semibold shadow-lg shadow-blue-500/50 hover:shadow-xl transition-all"
+                          whileHover={{ scale: 1.02, y: -2 }}
+                          whileTap={{ scale: 0.98 }}
+                        >
+                          <ExternalLink className="h-5 w-5" />
+                          View Related Blogs
+                        </motion.button>
+                        <motion.button
+                          onClick={closeModal}
+                          className="flex-1 bg-gray-100 text-gray-700 px-6 py-4 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+                          whileHover={{ scale: 1.02, y: -2 }}
+                          whileTap={{ scale: 0.98 }}
+                        >
+                          Close
+                        </motion.button>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

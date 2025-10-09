@@ -15,6 +15,8 @@ namespace CityBlogs.DTOs
         public int Views { get; set; }
         public int LikesCount { get; set; }
         public int CommentsCount { get; set; }
+        public double AverageRating { get; set; }
+        public int RatingsCount { get; set; }
         public DateTime CreatedAt { get; set; }
         public string CityName { get; set; } = string.Empty;
         public string AuthorName { get; set; } = string.Empty;

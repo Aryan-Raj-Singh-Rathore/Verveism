@@ -19,5 +19,8 @@ namespace CityBlogs.DTOs
         public string AuthorName { get; set; } = string.Empty;
         public List<CommentDto> Comments { get; set; } = new List<CommentDto>();
         public int LikesCount { get; set; }
+        public double AverageRating { get; set; }
+        public int RatingsCount { get; set; }
+        public int? UserRating { get; set; }
     }
 }

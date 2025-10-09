@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, LogIn, User, Key, Sparkles, Mail, Phone } from 'lucide-react';
+import { Eye, EyeOff, LogIn, User, Key, Sparkles } from 'lucide-react';
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
 import { useAuth } from '../contexts/AuthContext';
 import { authAPI } from '../services/api';
@@ -12,7 +12,6 @@ const Login: React.FC = () => {
   const [formData, setFormData] = useState({
     username: '',
     password: '',
-    verificationMethod: 'email', // 'email' or 'sms'
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -39,7 +38,10 @@ const Login: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const response = await authAPI.login(formData);
+      const response = await authAPI.login({
+        ...formData,
+        verificationMethod: 'email'
+      });
       // The API returns 'contact' which is the email or phone number
       setEmail(response.contact || response.email);
       setShowOtp(true);
@@ -236,37 +238,6 @@ const Login: React.FC = () => {
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </motion.div>
-              </motion.div>
-
-              {/* Verification Method Selection */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Receive OTP via</label>
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, verificationMethod: 'email' })}
-                    className={`flex-1 py-3 px-4 rounded-xl border-2 transition-all duration-300 ${
-                      formData.verificationMethod === 'email'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
-                    }`}
-                  >
-                    <Mail className="h-5 w-5 mx-auto mb-1" />
-                    <span className="text-sm font-medium">Email</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, verificationMethod: 'sms' })}
-                    className={`flex-1 py-3 px-4 rounded-xl border-2 transition-all duration-300 ${
-                      formData.verificationMethod === 'sms'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
-                    }`}
-                  >
-                    <Phone className="h-5 w-5 mx-auto mb-1" />
-                    <span className="text-sm font-medium">SMS</span>
-                  </button>
-                </div>
               </motion.div>
 
               {/* Submit Button */}

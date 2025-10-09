@@ -49,6 +49,7 @@ namespace CityBlogs.Controllers
                 .Where(b => b.CityId == cityId)
                 .Include(b => b.City)
                 .Include(b => b.User)
+                .Include(b => b.Reviews)
                 .Select(b => new BlogSummaryDto
                 {
                     Id = b.Id,
@@ -64,6 +65,8 @@ namespace CityBlogs.Controllers
                     Views = b.Views,
                     LikesCount = b.Likes.Count(),
                     CommentsCount = b.Comments.Count(),
+                    AverageRating = b.Reviews.Any() ? Math.Round(b.Reviews.Average(r => r.Rating), 1) : 0,
+                    RatingsCount = b.Reviews.Count(),
                     CreatedAt = b.CreatedAt,
                     CityName = b.City != null ? b.City.Name : string.Empty,
                     AuthorName = b.User != null ? b.User.Username : string.Empty
@@ -80,6 +83,7 @@ namespace CityBlogs.Controllers
                 .Include(b => b.Comments)
                 .ThenInclude(c => c.User)
                 .Include(b => b.Likes)
+                .Include(b => b.Reviews)
                 .FirstOrDefaultAsync(b => b.Id == id);
 
             if (blog == null)
@@ -89,6 +93,15 @@ namespace CityBlogs.Controllers
 
             blog.Views++;
             await _context.SaveChangesAsync();
+
+            // Get current user's rating if authenticated
+            int? userRating = null;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userIdClaim) && int.TryParse(userIdClaim, out int userId))
+            {
+                var userReview = blog.Reviews.FirstOrDefault(r => r.UserId == userId);
+                userRating = userReview?.Rating;
+            }
 
             var blogDetails = new BlogDetailsDto
             {
@@ -114,7 +127,10 @@ namespace CityBlogs.Controllers
                     CreatedAt = c.CreatedAt,
                     UserName = c.User?.Username ?? string.Empty
                 }).ToList(),
-                LikesCount = blog.Likes.Count()
+                LikesCount = blog.Likes.Count(),
+                AverageRating = blog.Reviews.Any() ? Math.Round(blog.Reviews.Average(r => r.Rating), 1) : 0,
+                RatingsCount = blog.Reviews.Count(),
+                UserRating = userRating
             };
 
             return blogDetails;

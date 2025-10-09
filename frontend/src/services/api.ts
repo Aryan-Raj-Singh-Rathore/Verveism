@@ -15,9 +15,6 @@ api.interceptors.request.use(
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('Adding Authorization header:', `Bearer ${token.substring(0, 20)}...`);
-    } else {
-      console.log('No token found in localStorage');
     }
     return config;
   },
@@ -77,6 +74,8 @@ export interface BlogSummary {
   views: number;
   likesCount: number;
   commentsCount: number;
+  averageRating: number;
+  ratingsCount: number;
   createdAt: string;
   cityName: string;
   authorName: string;
@@ -100,6 +99,9 @@ export interface BlogDetails {
   authorName: string;
   comments: Comment[];
   likesCount: number;
+  averageRating: number;
+  ratingsCount: number;
+  userRating?: number;
 }
 
 export interface Comment {
@@ -256,6 +258,11 @@ export const authAPI = {
     const response = await api.get('/auth/profile');
     return response.data;
   },
+
+  updateProfile: async (data: { username: string; phoneNumber?: string; profilePicture?: string }) => {
+    const response = await api.put('/auth/profile', data);
+    return response.data;
+  },
 };
 
 // Cities API
@@ -388,6 +395,34 @@ export const placeFeedbackAPI = {
 
   getFeedbackStats: async () => {
     const response = await api.get('/PlaceFeedback/Stats');
+    return response.data;
+  },
+};
+
+// Ratings API
+export const ratingsAPI = {
+  // Submit or update a rating for a blog
+  submitRating: async (blogId: number, stars: number): Promise<{ message: string; averageRating: number; ratingsCount: number }> => {
+    const response = await api.post(`/ratings/${blogId}`, { stars });
+    return response.data;
+  },
+
+  // Get user's rating for a specific blog
+  getUserRating: async (blogId: number): Promise<{ stars: number } | null> => {
+    try {
+      const response = await api.get(`/ratings/${blogId}/user`);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  },
+
+  // Delete user's rating
+  deleteRating: async (blogId: number): Promise<{ message: string }> => {
+    const response = await api.delete(`/ratings/${blogId}`);
     return response.data;
   },
 };

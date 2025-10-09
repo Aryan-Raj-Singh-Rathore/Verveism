@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, User, LogOut, Menu, X, Shield, Search, Bookmark, MessageSquare } from 'lucide-react';
+import { MapPin, User, LogOut, Menu, X, Shield, Search, Bookmark, MessageSquare, Sparkles, Home } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCity } from '../contexts/CityContext';
 import toast from 'react-hot-toast';
@@ -42,10 +42,10 @@ const Navbar: React.FC = () => {
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className="bg-white/90 backdrop-blur-xl border-b border-gray-200/50 sticky top-0 z-50 shadow-sm"
+      className="bg-white/95 backdrop-blur-2xl border-b border-gray-200/80 sticky top-0 z-50 shadow-lg"
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16 sm:h-18">
+        <div className="flex justify-between items-center h-20">
           {/* Logo and Left Section */}
           <div className="flex items-center space-x-4">
             <Link to="/" onClick={clearCity} className="flex items-center space-x-2 sm:space-x-3 group">
@@ -56,132 +56,144 @@ const Navbar: React.FC = () => {
               >
                 <MapPin className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </motion.div>
-              <span className="text-lg sm:text-xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent group-hover:scale-105 transition-transform">
-                verve<span className="text-xs align-super">2day</span>
-              </span>
+              <div className="flex flex-col">
+                <span className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent group-hover:scale-105 transition-transform leading-none">
+                  Verveism
+                </span>
+                <span className="text-[10px] text-gray-500 font-medium tracking-wider">EXPLORE • DISCOVER • SHARE</span>
+              </div>
             </Link>
-
-            {/* City Name - Shows when city is selected */}
-            {selectedCity && isHomePage && (
-              <motion.button
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                onClick={handleCityClick}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-full font-semibold hover:bg-red-700 transition-colors"
-              >
-                <MapPin className="h-4 w-4" />
-                {selectedCity}
-              </motion.button>
-            )}
-
-            {/* Categories - Show when city is selected */}
-            {selectedCity && categories.length > 0 && isHomePage && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="hidden lg:flex items-center space-x-1"
-              >
-                {categories.map((category) => (
-                  <button
-                    key={category}
-                    onClick={() => handleCategoryClick(category)}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-red-600 hover:bg-gray-100 rounded-md transition-colors"
-                  >
-                    {category}
-                  </button>
-                ))}
-              </motion.div>
-            )}
           </div>
 
-          {/* Center Search Bar - Always visible on homepage */}
-          {isHomePage && (
-            <div className="hidden md:block flex-1 max-w-2xl mx-8">
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                const input = e.currentTarget.querySelector('input');
-                if (input && input.value.trim()) {
-                  window.dispatchEvent(new CustomEvent('navbarSearch', { detail: input.value.trim() }));
-                }
-              }} className="relative">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                <input
-                  type="text"
-                  placeholder="Search cities..."
-                  className="w-full pl-12 pr-4 py-3 bg-white border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 focus:outline-none transition-all text-gray-700 placeholder-gray-400"
-                />
-              </form>
-            </div>
-          )}
-
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-6">
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Link
-                to="/suggestions"
-                className="flex items-center space-x-2 px-4 py-2 bg-green-50 text-green-700 rounded-xl hover:bg-green-100 transition-all font-medium shadow-sm"
-              >
-                <MessageSquare className="h-4 w-4" />
-                <span>Suggestions</span>
-              </Link>
-            </motion.div>
-
-            {isAuthenticated ? (
+          {/* Center Section - City & Categories or Navigation */}
+          <div className="hidden lg:flex items-center space-x-1 flex-1 justify-center">
+            {selectedCity && categories.length > 0 && location.pathname === '/' ? (
               <>
-                {isAdmin && (
-                  <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                    <Link
-                      to="/admin"
-                      className="flex items-center space-x-2 px-4 py-2 bg-purple-50 text-purple-700 rounded-xl hover:bg-purple-100 transition-all font-medium shadow-sm"
-                    >
-                      <Shield className="h-4 w-4" />
-                      <span>Admin</span>
-                    </Link>
-                  </motion.div>
+                {/* Current City Badge */}
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  onClick={handleCityClick}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-semibold shadow-lg hover:from-blue-700 hover:to-purple-700 transition-all"
+                >
+                  <MapPin className="h-4 w-4" />
+                  <span>{selectedCity}</span>
+                  <X className="h-3 w-3 ml-1" />
+                </motion.button>
+
+                {/* Divider */}
+                <div className="h-8 w-px bg-gray-300 mx-2"></div>
+
+                {/* Categories */}
+                {categories.slice(0, 4).map((category) => (
+                  <motion.button
+                    key={category}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={() => handleCategoryClick(category)}
+                    className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                  >
+                    {category}
+                  </motion.button>
+                ))}
+                {categories.length > 4 && (
+                  <span className="text-xs text-gray-500 px-2">+{categories.length - 4} more</span>
                 )}
+              </>
+            ) : (
+              <>
+                {/* Regular Navigation Links */}
+                <Link
+                  to="/"
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all duration-300 ${
+                    location.pathname === '/' 
+                      ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' 
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <Home className="h-4 w-4" />
+                  <span>Home</span>
+                </Link>
                 
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                <Link
+                  to="/suggestions"
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all duration-300 ${
+                    location.pathname === '/suggestions' 
+                      ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg' 
+                      : 'text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  <span>Suggestions</span>
+                </Link>
+
+                {isAuthenticated && (
                   <Link
                     to="/wishlist"
-                    className="flex items-center space-x-2 px-4 py-2 bg-yellow-50 text-yellow-700 rounded-xl hover:bg-yellow-100 transition-all font-medium shadow-sm"
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all duration-300 ${
+                      location.pathname === '/wishlist' 
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg' 
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
                   >
                     <Bookmark className="h-4 w-4" />
                     <span>Wishlist</span>
                   </Link>
+                )}
+
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition-all duration-300 ${
+                      location.pathname === '/admin' 
+                        ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg' 
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Shield className="h-4 w-4" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right Section - User Actions */}
+          <div className="hidden md:flex items-center space-x-3">
+            {isAuthenticated ? (
+              <>
+                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                  <Link
+                    to="/profile"
+                    className="flex items-center gap-3 px-5 py-2.5 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border-2 border-blue-200/50 hover:border-blue-300 transition-all shadow-sm hover:shadow-md"
+                  >
+                    <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center ring-2 ring-blue-400">
+                      <span className="text-white font-bold text-sm">
+                        {user?.username?.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <span className="text-sm font-bold text-gray-800">
+                      {user?.username}
+                    </span>
+                  </Link>
                 </motion.div>
                 
-                <div className="flex items-center space-x-3">
-                  <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                    <Link
-                      to="/profile"
-                      className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border border-blue-200/50 hover:from-blue-100 hover:to-purple-100 transition-all shadow-sm"
-                    >
-                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                        <User className="h-4 w-4 text-white" />
-                      </div>
-                      <span className="text-sm font-semibold text-gray-800">
-                        {user?.username}
-                      </span>
-                    </Link>
-                  </motion.div>
-                  
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={handleLogout}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all shadow-md font-medium"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
-                  </motion.button>
-                </div>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-red-500 to-pink-600 text-white rounded-xl hover:from-red-600 hover:to-pink-700 transition-all shadow-md font-semibold"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </motion.button>
               </>
             ) : (
-              <div className="flex items-center space-x-3">
+              <>
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                   <Link
                     to="/login"
-                    className="flex items-center space-x-2 px-5 py-2 bg-gray-50 text-gray-700 rounded-xl hover:bg-gray-100 transition-all font-medium shadow-sm border border-gray-200"
+                    className="flex items-center gap-2 px-6 py-2.5 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-all font-semibold border-2 border-gray-200 hover:border-gray-300 shadow-sm"
                   >
                     <User className="h-4 w-4" />
                     <span>Login</span>
@@ -190,12 +202,13 @@ const Navbar: React.FC = () => {
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                   <Link
                     to="/register"
-                    className="flex items-center space-x-2 px-5 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all shadow-md font-medium"
+                    className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-xl hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 transition-all shadow-lg font-semibold"
                   >
+                    <Sparkles className="h-4 w-4" />
                     <span>Register</span>
                   </Link>
                 </motion.div>
-              </div>
+              </>
             )}
           </div>
 
@@ -219,35 +232,45 @@ const Navbar: React.FC = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-gray-200 py-4"
+              className="md:hidden border-t border-gray-200 py-6"
             >
-              <div className="flex flex-col space-y-4">
+              <div className="flex flex-col space-y-3">
                 <Link
                   to="/"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-gray-700 hover:text-blue-600 transition-colors font-medium"
+                  className="flex items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 rounded-xl transition-all font-semibold"
                 >
-                  Home
+                  <Home className="h-5 w-5" />
+                  <span>Home</span>
                 </Link>
 
                 <Link
                   to="/suggestions"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
+                  className="flex items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gradient-to-r hover:from-green-50 hover:to-emerald-50 rounded-xl transition-all font-semibold"
                 >
-                  <MessageSquare className="h-4 w-4" />
+                  <MessageSquare className="h-5 w-5" />
                   <span>Suggestions</span>
                 </Link>
                 
                 {isAuthenticated ? (
                   <>
+                    <Link
+                      to="/wishlist"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50 rounded-xl transition-all font-semibold"
+                    >
+                      <Bookmark className="h-5 w-5" />
+                      <span>Wishlist</span>
+                    </Link>
+
                     {isAdmin && (
                       <Link
                         to="/admin"
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex items-center space-x-1 text-gray-700 hover:text-purple-600 transition-colors font-medium"
+                        className="flex items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gradient-to-r hover:from-purple-50 hover:to-indigo-50 rounded-xl transition-all font-semibold"
                       >
-                        <Shield className="h-4 w-4" />
+                        <Shield className="h-5 w-5" />
                         <span>Admin Dashboard</span>
                       </Link>
                     )}
@@ -255,51 +278,43 @@ const Navbar: React.FC = () => {
                     <Link
                       to="/profile"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="text-gray-700 hover:text-blue-600 transition-colors font-medium"
+                      className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border-2 border-blue-200 transition-all font-semibold"
                     >
-                      Profile
+                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                        <span className="text-white font-bold text-sm">
+                          {user?.username?.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <span className="text-gray-800">{user?.username}</span>
                     </Link>
-                    
-                    <div className="flex items-center space-x-2 px-3 py-2 bg-gray-100 rounded-lg">
-                      <User className="h-4 w-4 text-gray-600" />
-                      <span className="text-sm font-medium text-gray-700">
-                        {user?.username}
-                      </span>
-                    </div>
                     
                     <button
                       onClick={handleLogout}
-                      className="flex items-center space-x-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors w-full justify-center"
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-red-500 to-pink-600 text-white rounded-xl hover:from-red-600 hover:to-pink-700 transition-all shadow-md font-semibold"
                     >
-                      <LogOut className="h-4 w-4" />
+                      <LogOut className="h-5 w-5" />
                       <span>Logout</span>
                     </button>
                   </>
                 ) : (
-                  <div className="flex flex-col space-y-2">
-                    <Link
-                      to="/suggestions"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center justify-center space-x-1 text-gray-700 hover:text-green-600 transition-colors font-medium"
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      <span>Suggestions</span>
-                    </Link>
+                  <>
                     <Link
                       to="/login"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="text-center py-2 text-gray-700 hover:text-blue-600 transition-colors font-medium"
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-white text-gray-700 rounded-xl border-2 border-gray-200 hover:border-gray-300 transition-all font-semibold"
                     >
-                      Login
+                      <User className="h-5 w-5" />
+                      <span>Login</span>
                     </Link>
                     <Link
                       to="/register"
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="text-center px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all"
+                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-xl hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 transition-all shadow-lg font-semibold"
                     >
-                      Register
+                      <Sparkles className="h-5 w-5" />
+                      <span>Register</span>
                     </Link>
-                  </div>
+                  </>
                 )}
               </div>
             </motion.div>

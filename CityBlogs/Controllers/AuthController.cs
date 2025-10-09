@@ -466,6 +466,60 @@ namespace CityBlogs.Controllers
             }
         }
 
+        [HttpPut("profile")]
+        [Authorize]
+        public async Task<IActionResult> UpdateUserProfile([FromBody] UpdateProfileDto updateProfileDto)
+        {
+            try
+            {
+                var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userIdString) || !int.TryParse(userIdString, out int userId))
+                {
+                    return Unauthorized(new { message = "User authentication failed." });
+                }
+
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+                if (user == null)
+                {
+                    return NotFound(new { message = "User not found." });
+                }
+
+                // Check if username is being changed and if it's already taken
+                if (!string.IsNullOrEmpty(updateProfileDto.Username) && updateProfileDto.Username != user.Username)
+                {
+                    var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Username == updateProfileDto.Username && u.Id != userId);
+                    if (existingUser != null)
+                    {
+                        return BadRequest(new { message = "This username is already taken. Please choose a different username." });
+                    }
+                    user.Username = updateProfileDto.Username;
+                }
+
+                // Update phone number
+                if (updateProfileDto.PhoneNumber != null)
+                {
+                    user.PhoneNumber = string.IsNullOrWhiteSpace(updateProfileDto.PhoneNumber) ? null : updateProfileDto.PhoneNumber;
+                }
+
+                // Update profile picture
+                if (updateProfileDto.ProfilePicture != null)
+                {
+                    user.ProfilePicture = string.IsNullOrWhiteSpace(updateProfileDto.ProfilePicture) ? null : updateProfileDto.ProfilePicture;
+                }
+
+                await _context.SaveChangesAsync();
+
+                Console.WriteLine($"[PROFILE UPDATE] User {userId} profile updated successfully");
+
+                return Ok(new { message = "Profile updated successfully." });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PROFILE UPDATE ERROR]: {ex.Message}");
+                return StatusCode(500, new { message = "Failed to update profile. Please try again later." });
+            }
+        }
+
         [HttpPost("test-sms")]
         public async Task<IActionResult> TestSms([FromBody] dynamic request)
         {
