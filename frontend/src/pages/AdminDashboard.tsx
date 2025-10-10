@@ -156,6 +156,16 @@ const AdminDashboard: React.FC = () => {
     try {
       await placeFeedbackAPI.approveFeedback(id, { isApproved, adminNotes: '' });
       toast.success(`Feedback ${isApproved ? 'approved' : 'rejected'} successfully`);
+      
+      // Immediately remove from pending list
+      setPendingFeedback(prev => prev.filter(f => f.id !== id));
+      
+      // Close modal if open
+      if (selectedFeedback && 'id' in selectedFeedback && selectedFeedback.id === id) {
+        setSelectedFeedback(null);
+      }
+      
+      // Refresh data to get updated lists
       fetchFeedbackData();
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Failed to update feedback. Please try again.';

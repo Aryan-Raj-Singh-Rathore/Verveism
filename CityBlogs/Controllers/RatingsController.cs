@@ -88,14 +88,13 @@ namespace CityBlogs.Controllers
         }
 
         // GET: api/ratings/{blogId}/user
-        [Authorize]
         [HttpGet("{blogId}/user")]
         public async Task<ActionResult> GetUserRating(int blogId)
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
             {
-                return Unauthorized(new { message = "You must be logged in." });
+                return Ok(new { stars = (int?)null });
             }
 
             var review = await _context.Reviews
@@ -103,7 +102,7 @@ namespace CityBlogs.Controllers
 
             if (review == null)
             {
-                return NotFound(new { message = "No rating found." });
+                return Ok(new { stars = (int?)null });
             }
 
             return Ok(new { stars = review.Rating });

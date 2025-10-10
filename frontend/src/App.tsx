@@ -48,7 +48,7 @@ function AppContent() {
           </Routes>
       </div>
       {!isAuthPage && <Footer />}
-      <LoginPromptModal />
+      {!isAuthPage && <LoginPromptModal />}
     </>
   );
 }

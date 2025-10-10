@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { blogsAPI, commentsAPI, likesAPI, ratingsAPI, BlogDetails, Comment, CommentCreateRequest } from '../services/api';
+import { blogsAPI, commentsAPI, likesAPI, ratingsAPI, wishlistAPI, BlogDetails, Comment, CommentCreateRequest } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -45,8 +45,7 @@ const BlogDetail: React.FC = () => {
       // Check if blog is wishlisted and liked
       if (isAuthenticated) {
         try {
-          // const wishlisted = await wishlistAPI.check(parseInt(blogId));
-          const wishlisted = false; // Placeholder until wishlistAPI is implemented
+          const wishlisted = await wishlistAPI.check(parseInt(blogId));
           setIsWishlisted(wishlisted);
           
           // const liked = await likesAPI.check(parseInt(blogId));
@@ -97,8 +96,7 @@ const BlogDetail: React.FC = () => {
     }
 
     try {
-      // const result = await wishlistAPI.toggle(parseInt(blogId));
-      const result = { isWishlisted: !isWishlisted, message: 'Wishlist updated' }; // Placeholder
+      const result = await wishlistAPI.toggle(parseInt(blogId));
       setIsWishlisted(result.isWishlisted);
       toast.success(result.message);
     } catch (error: any) {

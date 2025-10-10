@@ -52,13 +52,13 @@ const CityHeroCarousel: React.FC<CityHeroCarouselProps> = ({
 
   if (!images || images.length === 0) {
     return (
-      <div className="relative h-[60vh] md:h-[70vh] lg:h-[80vh] bg-gradient-to-br from-blue-600 via-purple-600 to-pink-500 flex items-center justify-center">
-        <div className="text-center text-white px-4 max-w-4xl mx-auto w-full">
+      <div className="relative h-[60vh] sm:h-[70vh] md:h-[75vh] lg:h-[80vh] bg-gradient-to-br from-blue-600 via-purple-600 to-pink-500 flex items-center justify-center">
+        <div className="text-center text-white px-4 sm:px-6 max-w-4xl mx-auto w-full">
           <motion.h1 
             initial={{ scale: 0.5, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.5 }}
-            className="text-5xl md:text-7xl font-bold mb-4"
+            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-3 sm:mb-4"
           >
             {cityName}
           </motion.h1>
@@ -66,7 +66,7 @@ const CityHeroCarousel: React.FC<CityHeroCarouselProps> = ({
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.5 }}
-            className="text-xl md:text-2xl mb-8"
+            className="text-base sm:text-lg md:text-xl lg:text-2xl mb-6 sm:mb-8"
           >
             Explore the beauty of this city
           </motion.p>
@@ -76,21 +76,21 @@ const CityHeroCarousel: React.FC<CityHeroCarouselProps> = ({
             initial={{ y: 30, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.5, duration: 0.6 }}
-            className="max-w-3xl mx-auto"
+            className="max-w-3xl mx-auto px-2"
           >
             <div className="relative group">
               <div className="absolute inset-0 bg-white/20 rounded-full blur-xl opacity-50 group-hover:opacity-70 transition-opacity duration-300"></div>
               <input
                 type="text"
-                placeholder="Search places, restaurants, hotels..."
+                placeholder="Search places..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   onSearch?.(e.target.value);
                 }}
-                className="relative w-full px-6 py-5 pl-16 rounded-full bg-white/98 backdrop-blur-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-white/60 shadow-2xl text-lg font-medium transition-all duration-300"
+                className="relative w-full px-4 py-3 pl-10 sm:px-6 sm:py-4 sm:pl-14 md:py-5 md:pl-16 rounded-full bg-white/98 backdrop-blur-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-white/60 shadow-2xl text-sm sm:text-base md:text-lg font-medium transition-all duration-300"
               />
-              <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-blue-500" />
+              <Search className="absolute left-3 sm:left-5 md:left-6 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 text-blue-500" />
               {searchQuery && (
                 <button
                   onClick={() => {

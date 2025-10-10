@@ -76,7 +76,7 @@ namespace CityBlogs.Controllers
             try
             {
                 var pendingFeedback = await _context.PlaceFeedbacks
-                    .Where(f => !f.IsApproved)
+                    .Where(f => f.ApprovedDate == null) // Only show feedback that hasn't been reviewed yet
                     .OrderByDescending(f => f.SubmittedDate)
                     .Select(f => new PlaceFeedbackDto
                     {

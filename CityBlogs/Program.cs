@@ -65,6 +65,26 @@ builder.Services.AddDbContext<BlogContext>(options =>
 
 builder.Services.AddSingleton<IEmailService, MockEmailService>();
 
+// Register Azure Blob Storage Service (only if configured)
+try
+{
+    var azureConnectionString = builder.Configuration["AzureBlobStorage:ConnectionString"];
+    if (!string.IsNullOrEmpty(azureConnectionString))
+    {
+        builder.Services.AddScoped<IAzureBlobStorageService, AzureBlobStorageService>();
+        Console.WriteLine("✅ Azure Blob Storage: Configured");
+    }
+    else
+    {
+        Console.WriteLine("ℹ️  Azure Blob Storage: Not configured (using local storage)");
+    }
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"⚠️  Azure Blob Storage: Failed to register - {ex.Message}");
+    Console.WriteLine("   Using local storage as fallback");
+}
+
 // Register HttpClient for SMS services
 builder.Services.AddHttpClient();
 

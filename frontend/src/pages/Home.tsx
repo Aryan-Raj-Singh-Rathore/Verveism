@@ -311,7 +311,7 @@ const Home: React.FC = () => {
         <motion.section
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="relative h-[85vh] overflow-hidden"
+          className="relative h-[70vh] sm:h-[80vh] md:h-[85vh] overflow-hidden"
         >
           {/* Animated Background */}
           <div className="absolute inset-0">
@@ -353,20 +353,20 @@ const Home: React.FC = () => {
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-full mb-8"
+                className="inline-flex items-center gap-1.5 sm:gap-2 px-4 py-2 sm:px-6 sm:py-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-full mb-6 sm:mb-8"
               >
-                <span className="relative flex h-3 w-3">
+                <span className="relative flex h-2 w-2 sm:h-3 sm:w-3">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 sm:h-3 sm:w-3 bg-green-500"></span>
                 </span>
-                <span className="text-white font-semibold text-sm">Explore 1000+ Places Worldwide</span>
+                <span className="text-white font-semibold text-xs sm:text-sm">Explore 1000+ Places Worldwide</span>
               </motion.div>
 
               <motion.h1
                 initial={{ y: 30, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2, duration: 0.6 }}
-                className="text-6xl md:text-7xl lg:text-8xl font-black mb-6 drop-shadow-2xl"
+                className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-black mb-4 sm:mb-6 drop-shadow-2xl px-2"
               >
                 <span className="text-white">Discover</span>
                 <br />
@@ -378,7 +378,7 @@ const Home: React.FC = () => {
                 initial={{ y: 30, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.4, duration: 0.6 }}
-                className="text-xl md:text-2xl font-medium drop-shadow-lg mb-12 text-white/90 max-w-3xl mx-auto"
+                className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-medium drop-shadow-lg mb-8 sm:mb-10 md:mb-12 text-white/90 max-w-3xl mx-auto px-4"
               >
                 From hidden gems to trending spots, explore the best places that make every city special ✨
               </motion.p>
@@ -388,13 +388,13 @@ const Home: React.FC = () => {
                 initial={{ y: 30, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.6, duration: 0.6 }}
-                className="max-w-3xl mx-auto"
+                className="max-w-3xl mx-auto px-2"
               >
                 <div className="relative group">
                   <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full blur-2xl opacity-40 group-hover:opacity-60 transition-opacity duration-300"></div>
                   <input
                     type="text"
-                    placeholder="Search for anything - places, restaurants, hotels, activities..."
+                    placeholder="Search your city..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyPress={(e) => {
@@ -403,15 +403,15 @@ const Home: React.FC = () => {
                         performSearch(searchQuery);
                       }
                     }}
-                    className="relative w-full px-8 py-6 pl-16 rounded-full bg-white/98 backdrop-blur-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-white/60 shadow-2xl text-lg font-medium transition-all duration-300 hover:shadow-3xl"
+                    className="relative w-full px-4 py-3 pl-10 sm:px-6 sm:py-4 sm:pl-12 md:px-8 md:py-5 md:pl-14 lg:py-6 lg:pl-16 rounded-full bg-white/98 backdrop-blur-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-4 focus:ring-white/60 shadow-2xl text-sm sm:text-base md:text-lg font-medium transition-all duration-300 hover:shadow-3xl"
                   />
-                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-6 w-6 text-blue-500" />
+                  <Search className="absolute left-3 sm:left-4 md:left-5 lg:left-6 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 text-blue-500" />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-6 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors bg-gray-100 hover:bg-gray-200 rounded-full p-2"
+                      className="absolute right-3 sm:right-4 md:right-5 lg:right-6 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors bg-gray-100 hover:bg-gray-200 rounded-full p-1 sm:p-1.5 md:p-2"
                     >
-                      <X className="h-5 w-5" />
+                      <X className="h-4 w-4 sm:h-5 sm:w-5" />
                     </button>
                   )}
                 </div>
@@ -422,7 +422,7 @@ const Home: React.FC = () => {
                   onClick={(e) => handleSearch(e)}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="mt-6 px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300"
+                  className="mt-4 sm:mt-5 md:mt-6 px-6 py-2.5 sm:px-8 sm:py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-base"
                 >
                   Search
                 </motion.button>
