@@ -19,8 +19,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3000", 
                 "http://localhost:3001", 
                 "http://localhost:3002",
-                "https://salmon-pond-0d629aa00.2.azurestaticapps.net",
-                "http://salmon-pond-0d629aa00.2.azurestaticapps.net"
+                "https://cityfrontend.azurewebsites.net",
+                "http://cityfrontend.azurewebsites.net"
               )
               .AllowCredentials()
               .AllowAnyHeader()
@@ -144,7 +144,7 @@ app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "CityBlogs API v1");
-    c.RoutePrefix = string.Empty; // optional: makes swagger load at root "/"
+    c.RoutePrefix = "swagger"; // Swagger will now load at /swagger
 });
 app.UseHttpsRedirection();
 
