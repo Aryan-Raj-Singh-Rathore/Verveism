@@ -21,6 +21,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3002",
                 "https://gentle-desert-05b77b900.1.azurestaticapps.net",
                 "https://agreeable-moss-0763c7700.1.azurestaticapps.net"
+                "http://gentle-desert-05b77b900.1.azurestaticapps.net",
+                "http://agreeable-moss-0763c7700.1.azurestaticapps.net"
               )
               .AllowCredentials()
               .AllowAnyHeader()
