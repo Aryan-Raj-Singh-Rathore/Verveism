@@ -19,8 +19,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3000", 
                 "http://localhost:3001", 
                 "http://localhost:3002",
-                "https://citiesverveism-hagjebh8g2eheqh2.centralindia-01.azurewebsites.net",
-                "https://blogsverveism-evdhfqgbgtdtbad5.centralindia-01.azurewebsites.net"
+                "https://gentle-desert-05b77b900.1.azurestaticapps.net",
+                "https://agreeable-moss-0763c7700.1.azurestaticapps.net"
               )
               .AllowCredentials()
               .AllowAnyHeader()
