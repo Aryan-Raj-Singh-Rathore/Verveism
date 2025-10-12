@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CityBlogs")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+71734a288611a30766ea7d86e24e63908a59ca47")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+97e2514d02f6b082d60303c7b3ec8a4c8c238490")]
 [assembly: System.Reflection.AssemblyProductAttribute("CityBlogs")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CityBlogs")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
