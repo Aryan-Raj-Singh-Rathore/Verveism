@@ -169,6 +169,9 @@ const BlogDetail: React.FC = () => {
       setAverageRating(result.averageRating);
       setRatingsCount(result.ratingsCount);
       toast.success(result.message || 'Rating submitted successfully');
+      
+      // Refresh blog to ensure all data is in sync
+      await fetchBlog();
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Failed to submit rating. Please try again.';
       toast.error(errorMessage);

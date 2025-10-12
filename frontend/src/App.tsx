@@ -18,6 +18,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import Register from './pages/Register';
 import UserSuggestionsPage from './pages/UserSuggestionsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import AllCategoriesPage from './pages/AllCategoriesPage';
 
 function AppContent() {
   const location = useLocation();
@@ -31,6 +32,8 @@ function AppContent() {
             <Route path="/" element={<HomePage />} />
             <Route path="/city/:cityName" element={<CityPage />} />
             <Route path="/blog/:blogId" element={<BlogPage />} />
+            <Route path="/categories" element={<AllCategoriesPage />} />
+            <Route path="/categories/:category" element={<AllCategoriesPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/profile" element={<ProfilePage />} />

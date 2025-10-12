@@ -5,6 +5,7 @@ import { Search, Heart, MapPin, X, Navigation, TrendingUp, Clock, Sparkles, Eye,
 import { BlogSummary, blogsAPI, citiesAPI } from '../services/api';
 import { useCity } from '../contexts/CityContext';
 import StarRating from '../components/StarRating';
+import BlogCarousel from '../components/BlogCarousel';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../utils/imageUtils';
 import { formatDistanceToNow } from 'date-fns';
@@ -277,7 +278,7 @@ const Home: React.FC = () => {
   // Calculate latest and trending blogs
   const latestBlogs = [...allBlogs]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 3);
+    .slice(0, 6); // Get 6 blogs for carousel (shows 2 at a time)
 
   const trendingBlogs = [...allBlogs]
     .sort((a, b) => b.views - a.views)
@@ -576,6 +577,18 @@ const Home: React.FC = () => {
                   </div>
                 </motion.div>
 
+                <BlogCarousel
+                  blogs={latestBlogs}
+                  variant="featured"
+                  autoPlay={true}
+                  autoPlayInterval={6000}
+                />
+              </section>
+            )}
+
+            {/* Trending Section - OLD CODE REMOVED */}
+            {false && latestBlogs[0] && (
+              <section>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
                   {/* Featured Large Card */}
                   {latestBlogs[0] && (
@@ -752,6 +765,20 @@ const Home: React.FC = () => {
                     <p className="text-gray-600 text-lg">Most popular destinations worldwide</p>
                   </motion.div>
 
+                  <BlogCarousel
+                    blogs={trendingBlogs}
+                    variant="trending"
+                    autoPlay={true}
+                    autoPlayInterval={5000}
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* OLD TRENDING CODE */}
+            {false && trendingBlogs.length > 0 && (
+              <section>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {trendingBlogs.map((blog, index) => (
                       <motion.div
@@ -839,7 +866,38 @@ const Home: React.FC = () => {
                   <h2 className="text-5xl md:text-6xl font-black text-gray-900 mb-4">
                     Browse by <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Categories</span>
                   </h2>
-                  <p className="text-gray-600 text-xl">Find exactly what you're looking for 🎯</p>
+                  <p className="text-gray-600 text-xl mb-8">Find exactly what you're looking for 🎯</p>
+                  
+                  {/* Category Buttons */}
+                  <div className="flex flex-wrap justify-center gap-3 mb-12">
+                    <Link to="/categories">
+                      <motion.button
+                        whileHover={{ scale: 1.05, y: -2 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full font-semibold shadow-lg hover:shadow-xl transition-all"
+                      >
+                        All Categories
+                      </motion.button>
+                    </Link>
+                    {Object.keys(blogsByCategory).map((category) => (
+                      <Link key={category} to={`/categories/${category}`}>
+                        <motion.button
+                          whileHover={{ scale: 1.05, y: -2 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="flex items-center gap-2 px-6 py-3 bg-white text-gray-700 rounded-full font-semibold shadow-md hover:shadow-lg transition-all border-2 border-gray-200 hover:border-blue-400"
+                        >
+                          <span className="text-xl">
+                            {category === 'Food' ? '🍽️' : 
+                             category === 'Hotels' ? '🏨' : 
+                             category === 'Tourism' ? '🗺️' : 
+                             category === 'Shopping' ? '🛍️' : 
+                             category === 'Entertainment' ? '🎭' : '📍'}
+                          </span>
+                          <span>{category}</span>
+                        </motion.button>
+                      </Link>
+                    ))}
+                  </div>
                 </motion.div>
 
                 <div className="space-y-20">
@@ -852,35 +910,28 @@ const Home: React.FC = () => {
                       viewport={{ once: true }}
                       transition={{ delay: catIndex * 0.1, duration: 0.6 }}
                     >
-                      <div className="flex items-center justify-between mb-8">
-                        <div className="flex items-center gap-4">
-                          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-                            <span className="text-3xl">
-                              {category === 'Food' ? '🍽️' : 
-                               category === 'Hotels' ? '🏨' : 
-                               category === 'Tourism' ? '🗺️' : 
-                               category === 'Shopping' ? '🛍️' : 
-                               category === 'Entertainment' ? '🎭' : '📍'}
-                            </span>
-                          </div>
-                          <h3 className="text-4xl font-bold text-gray-900">{category}</h3>
+                      <div className="flex items-center gap-4 mb-8">
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                          <span className="text-2xl sm:text-3xl">
+                            {category === 'Food' ? '🍽️' : 
+                             category === 'Hotels' ? '🏨' : 
+                             category === 'Tourism' ? '🗺️' : 
+                             category === 'Shopping' ? '🛍️' : 
+                             category === 'Entertainment' ? '🎭' : '📍'}
+                          </span>
                         </div>
-                  <div className="flex items-center space-x-2">
-                    <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
-                      Filters
-                    </button>
-                    <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
-                      No of People
-                    </button>
-                    <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
-                      Price Range
-                    </button>
-                    <button className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
-                      Offers
-                    </button>
-                  </div>
-                </div>
+                        <h3 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900">{category}</h3>
+                      </div>
 
+                <BlogCarousel
+                  blogs={blogsByCategory[category]}
+                  variant="category"
+                  categoryName={category}
+                  autoPlay={true}
+                  autoPlayInterval={5000}
+                />
+                {/* OLD CATEGORY CODE */}
+                {false && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                   {blogsByCategory[category].slice(0, 8).map((blog) => (
                     <motion.div
@@ -939,6 +990,7 @@ const Home: React.FC = () => {
                     </motion.div>
                   ))}
                 </div>
+                )}
                     </motion.section>
                   ))}
                 </div>
